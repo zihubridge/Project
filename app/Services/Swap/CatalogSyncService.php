@@ -97,22 +97,33 @@ class CatalogSyncService
                 /** @var BlockchainNetwork $network */
                 $network = $networkCache[$assetDto->networkSlug];
 
+                $attributes = [
+                    'display_name' => $assetDto->displayName,
+                    'is_native' => $assetDto->isNative,
+                    'decimals' => $assetDto->decimals,
+                    'current_price_usd' => $assetDto->priceUsd,
+                    'price_updated_at' => $assetDto->priceUpdatedAt ? Carbon::parse($assetDto->priceUpdatedAt) : $now,
+                    'is_enabled' => true,
+                ];
+
+                // NEAR Intents /v0/tokens has no icon field. Use the provider icon if it ever sends one,
+                // otherwise a static symbol-based icon below. Never overwrite an existing logo (e.g. set in admin) with null.
+                if ($assetDto->logoUrl) {
+                    $attributes['logo_url'] = $assetDto->logoUrl;
+                }
+
                 $cryptoAsset = CryptoAsset::updateOrCreate(
                     [
                         'blockchain_network_id' => $network->id,
                         'symbol' => $assetDto->symbol,
                         'contract_or_issuer' => $assetDto->contractOrIssuer,
                     ],
-                    [
-                        'display_name' => $assetDto->displayName,
-                        'is_native' => $assetDto->isNative,
-                        'decimals' => $assetDto->decimals,
-                        'current_price_usd' => $assetDto->priceUsd,
-                        'price_updated_at' => $assetDto->priceUpdatedAt ? Carbon::parse($assetDto->priceUpdatedAt) : $now,
-                        'logo_url' => $assetDto->logoUrl,
-                        'is_enabled' => true,
-                    ]
+                    $attributes
                 );
+
+                if (empty($cryptoAsset->logo_url)) {
+                    $cryptoAsset->forceFill(['logo_url' => self::symbolLogoUrl($assetDto->symbol)])->save();
+                }
 
                 ProviderSupportedAsset::updateOrCreate(
                     [
@@ -143,6 +154,16 @@ class CatalogSyncService
                 'assets_upserted' => $assetsCount,
             ];
         });
+    }
+
+    /**
+     * Static symbol-based fallback icon (spothq/cryptocurrency-icons via jsDelivr).
+     */
+    public static function symbolLogoUrl(string $symbol): string
+    {
+        $clean = strtolower(preg_replace('/[^a-z0-9]/i', '', $symbol) ?: 'generic');
+
+        return "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/{$clean}.png";
     }
 
     /**

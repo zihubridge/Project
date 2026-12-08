@@ -16,6 +16,9 @@ use RuntimeException;
 
 class MultiHopRoutingService
 {
+    /** Last reason a fallback candidate was rejected (for user-facing errors / logs). */
+    public ?string $lastFailureReason = null;
+
     public function __construct(
         private readonly SwapProviderRegistry $providerRegistry,
         private readonly LocalChainAdapterRegistry $adapterRegistry,
@@ -44,7 +47,10 @@ class MultiHopRoutingService
             ->orderBy('priority')
             ->get();
 
+        $this->lastFailureReason = null;
+
         if ($candidates->isEmpty()) {
+            $this->lastFailureReason = 'No fallback route configured for this destination network (run FallbackRouteSeeder after catalog sync).';
             return null;
         }
 
@@ -56,11 +62,8 @@ class MultiHopRoutingService
                 continue;
             }
 
-            // Verify min/max limits
-            if ($routeConfig->min_amount && bccomp($amountInHuman, (string) $routeConfig->min_amount, 8) < 0) {
-                continue;
-            }
-            if ($routeConfig->max_amount && bccomp($amountInHuman, (string) $routeConfig->max_amount, 8) > 0) {
+            // Intermediate == destination makes no sense (e.g. XLM -> XLM on SDEX)
+            if ((int) $intermediateAsset->id === (int) $destAsset->id) {
                 continue;
             }
 
@@ -101,6 +104,8 @@ class MultiHopRoutingService
                 ->first();
 
             if (!$sourceMapping || !$intermediateMapping) {
+                $this->lastFailureReason = "{$firstLegProviderModel->display_name} does not list "
+                    . (!$sourceMapping ? $sourceAsset->symbol : $intermediateAsset->symbol) . ' (re-run swap:sync-catalog).';
                 continue;
             }
 
@@ -126,12 +131,24 @@ class MultiHopRoutingService
             try {
                 $leg1Quote = $firstLegService->requestQuote($leg1Request);
             } catch (\Throwable $e) {
-                Log::debug("Leg 1 quote failed for intermediate asset {$intermediateAsset->symbol}: {$e->getMessage()}");
+                Log::warning("Fallback leg 1 quote failed ({$sourceAsset->symbol} -> {$intermediateAsset->symbol}): {$e->getMessage()}");
+                $this->lastFailureReason = $e->getMessage();
                 continue;
             }
 
             $intermediateAmountHuman = $leg1Quote->expectedAmountOutHuman;
             if (bccomp($intermediateAmountHuman, '0', 8) <= 0) {
+                continue;
+            }
+
+            // Min/max limits are expressed in intermediate-asset units (e.g. USDC),
+            // so they can only be checked after Leg 1 is quoted.
+            if ($routeConfig->min_amount && bccomp($intermediateAmountHuman, (string) $routeConfig->min_amount, 8) < 0) {
+                $this->lastFailureReason = "Amount too small for fallback via {$intermediateAsset->symbol} (min {$routeConfig->min_amount}).";
+                continue;
+            }
+            if ($routeConfig->max_amount && bccomp($intermediateAmountHuman, (string) $routeConfig->max_amount, 8) > 0) {
+                $this->lastFailureReason = "Amount too large for fallback via {$intermediateAsset->symbol} (max {$routeConfig->max_amount}).";
                 continue;
             }
 
@@ -145,7 +162,8 @@ class MultiHopRoutingService
                     $recipientAddress
                 );
             } catch (\Throwable $e) {
-                Log::debug("Leg 2 quote failed for adapter {$adapterKey}: {$e->getMessage()}");
+                Log::warning("Fallback leg 2 quote failed ({$adapterKey} {$intermediateAsset->symbol} -> {$destAsset->symbol}): {$e->getMessage()}");
+                $this->lastFailureReason = $e->getMessage();
                 continue;
             }
 

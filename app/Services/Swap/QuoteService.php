@@ -60,7 +60,18 @@ class QuoteService
             }
         }
 
+        // Same-chain Stellar swaps (e.g. USDC <-> XLM on Stellar) cannot go through NEAR Intents
+        // (it has no liquidity/quoting for these pairs) and there is no single-leg SDEX order flow yet.
+        if ((int) $sourceAsset->blockchain_network_id === (int) $destAsset->blockchain_network_id
+            && strtolower((string) $sourceAsset->network->chain_family) === 'stellar') {
+            throw new RuntimeException(
+                "Same-chain Stellar swaps ({$sourceAsset->symbol} -> {$destAsset->symbol}) are not supported yet. "
+                . 'Pick a source asset on another chain, or swap directly on the Stellar DEX in your wallet.'
+            );
+        }
+
         $amountBaseUnits = AmountNormalizer::toBaseUnits($amountInHuman, $sourceAsset->decimals);
+        $directFailureReason = null;
 
         $providerService = $this->registry->getDefault();
 
@@ -144,6 +155,8 @@ class QuoteService
                     );
                 }
                 // If direct route threw any other error (liquidity, unsupported, etc.), continue to Priority 2 fallback
+                $directFailureReason = $directMsg;
+                \Illuminate\Support\Facades\Log::info("Direct quote failed {$sourceAsset->symbol} -> {$destAsset->symbol}: {$directMsg}");
             }
         }
 
@@ -205,7 +218,16 @@ class QuoteService
         // ---------------------------------------------------------------------
         // Priority 3: No Valid Route
         // ---------------------------------------------------------------------
-        throw new RuntimeException("No direct or fallback route currently available to swap {$sourceAsset->symbol} into {$destAsset->symbol}.");
+        $reasons = array_filter([
+            $directFailureReason ? "direct: {$directFailureReason}" : null,
+            $this->multiHopService->lastFailureReason ? "fallback: {$this->multiHopService->lastFailureReason}" : null,
+        ]);
+        \Illuminate\Support\Facades\Log::warning("No route {$sourceAsset->symbol} -> {$destAsset->symbol}", $reasons);
+
+        throw new RuntimeException(
+            "No direct or fallback route currently available to swap {$sourceAsset->symbol} into {$destAsset->symbol}."
+            . (empty($reasons) ? '' : ' (' . implode('; ', $reasons) . ')')
+        );
     }
 }
 

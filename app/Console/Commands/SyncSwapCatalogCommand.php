@@ -24,6 +24,10 @@ class SyncSwapCatalogCommand extends Command
                 $stats['assets_upserted']
             ));
 
+            // Fallback routes reference synced assets, so (re)seed them after every sync.
+            (new \Database\Seeders\FallbackRouteSeeder())->run();
+            $this->info('Stellar fallback routes ensured.');
+
             return self::SUCCESS;
         } catch (\Throwable $e) {
             $this->error('Catalog synchronization failed: ' . $e->getMessage());
