@@ -18,6 +18,30 @@ Route::post('/contact', [ContactController::class, 'send'])
     ->middleware('throttle:contact-form')
     ->name('contact.send');
 
+Route::get('/sitemap.xml', function () {
+    $pages = [
+        ['url' => url('/'), 'freq' => 'daily', 'priority' => '1.0'],
+        ['url' => route('swap.index'), 'freq' => 'daily', 'priority' => '0.9'],
+        ['url' => route('about'), 'freq' => 'monthly', 'priority' => '0.7'],
+        ['url' => route('contact'), 'freq' => 'monthly', 'priority' => '0.6'],
+        ['url' => route('whitepaper'), 'freq' => 'monthly', 'priority' => '0.6'],
+        ['url' => route('privacy'), 'freq' => 'yearly', 'priority' => '0.3'],
+        ['url' => route('terms'), 'freq' => 'yearly', 'priority' => '0.3'],
+    ];
+    $lastmod = now()->toDateString();
+
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+        . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+    foreach ($pages as $p) {
+        $xml .= '  <url><loc>' . e($p['url']) . '</loc><lastmod>' . $lastmod . '</lastmod>'
+            . '<changefreq>' . $p['freq'] . '</changefreq><priority>' . $p['priority'] . '</priority></url>' . "\n";
+    }
+    $xml .= '</urlset>' . "\n";
+
+    return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8'])
+        ->header('Cache-Control', 'public, max-age=3600');
+})->name('sitemap');
+
 Route::get('/whitepaper', function () {
     return response()->file(public_path('whitepaper.pdf'));
 })->name('whitepaper');

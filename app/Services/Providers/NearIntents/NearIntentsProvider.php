@@ -65,7 +65,13 @@ class NearIntentsProvider implements SwapExecutionProviderInterface
 
             $isNative = ($contractAddress === null && strtoupper((string) $chainMeta['native_symbol']) === $symbol)
                 || ($chainKey === 'near' && in_array($symbol, ['NEAR', 'WNEAR'], true));
-            $priceUsd = isset($item['price']) && is_numeric($item['price'])
+            // Skip obvious test tokens listed by the provider (e.g. nep141:test-token.*)
+            if (preg_match('/(^|[:.\-])test[\-.]?token|^nep141:test/i', $assetId) || str_starts_with($symbol, 'TEST')) {
+                continue;
+            }
+
+            // Provider returns price 0 for unpriced tokens; store null (unknown) instead of $0.
+            $priceUsd = isset($item['price']) && is_numeric($item['price']) && (float) $item['price'] > 0
                 ? number_format((float) $item['price'], 8, '.', '')
                 : null;
             $priceUpdatedAt = isset($item['priceUpdatedAt']) ? (string) $item['priceUpdatedAt'] : null;

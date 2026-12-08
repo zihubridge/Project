@@ -50,7 +50,7 @@ class MultiHopRoutingService
         $this->lastFailureReason = null;
 
         if ($candidates->isEmpty()) {
-            $this->lastFailureReason = 'No fallback route configured for this destination network (run FallbackRouteSeeder after catalog sync).';
+            $this->lastFailureReason = 'No fallback route configured for this destination network.';
             return null;
         }
 
@@ -105,7 +105,7 @@ class MultiHopRoutingService
 
             if (!$sourceMapping || !$intermediateMapping) {
                 $this->lastFailureReason = "{$firstLegProviderModel->display_name} does not list "
-                    . (!$sourceMapping ? $sourceAsset->symbol : $intermediateAsset->symbol) . ' (re-run swap:sync-catalog).';
+                    . (!$sourceMapping ? $sourceAsset->symbol : $intermediateAsset->symbol) . '.';
                 continue;
             }
 

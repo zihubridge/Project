@@ -125,7 +125,7 @@ class QuoteService
                     'min_amount_out_base_units' => $normalizedQuote->minAmountOutBaseUnits,
                     'exchange_rate' => $normalizedQuote->exchangeRate,
                     'amount_in_usd' => $normalizedQuote->amountInUsd,
-                    'amount_out_usd' => $normalizedQuote->amountOutUsd,
+                    'amount_out_usd' => $normalizedQuote->amountOutUsd ?? $this->estimateUsd($normalizedQuote->expectedAmountOutHuman, $destAsset),
                     'slippage_bps' => $normalizedQuote->slippageBps,
                     'platform_fee_bps' => $normalizedQuote->platformFeeBps,
                     'estimated_duration_seconds' => $normalizedQuote->estimatedDurationSeconds,
@@ -199,7 +199,7 @@ class QuoteService
                 'min_amount_out_base_units' => $fallback->finalMinAmountOutBaseUnits,
                 'exchange_rate' => $fallback->overallExchangeRate,
                 'amount_in_usd' => $fallback->leg1Quote->amountInUsd,
-                'amount_out_usd' => null,
+                'amount_out_usd' => $this->estimateUsd($fallback->finalExpectedAmountOutHuman, $destAsset),
                 'slippage_bps' => $slippageBps,
                 'platform_fee_bps' => $fallback->platformFeeBps,
                 'estimated_duration_seconds' => $fallback->totalDurationSeconds,
@@ -224,10 +224,23 @@ class QuoteService
         ]);
         \Illuminate\Support\Facades\Log::warning("No route {$sourceAsset->symbol} -> {$destAsset->symbol}", $reasons);
 
+        // Details stay in the log; users get a clean message.
         throw new RuntimeException(
-            "No direct or fallback route currently available to swap {$sourceAsset->symbol} into {$destAsset->symbol}."
-            . (empty($reasons) ? '' : ' (' . implode('; ', $reasons) . ')')
+            "No route is available right now to swap {$sourceAsset->symbol} ({$sourceAsset->network->display_name}) "
+            . "into {$destAsset->symbol} ({$destAsset->network->display_name}). Try a different amount or pair, or try again later."
         );
     }
-}
 
+    /**
+     * USD value from the catalog price (synced from NEAR Intents /v0/tokens). Null if unknown.
+     */
+    private function estimateUsd(?string $amountHuman, CryptoAsset $asset): ?string
+    {
+        $price = $asset->current_price_usd;
+        if ($amountHuman === null || $price === null || !is_numeric($price) || (float) $price <= 0 || !is_numeric($amountHuman)) {
+            return null;
+        }
+
+        return bcmul((string) $amountHuman, (string) $price, 2);
+    }
+}
