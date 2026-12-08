@@ -21,7 +21,7 @@
                 <a href="{{ route('whitepaper') }}" target="_blank" rel="noopener noreferrer"
                     class="py-1 hover:text-white transition-colors inline-flex items-center gap-1">
                     <span>Whitepaper</span>
-                    <ion-icon name="arrow-up-right-box-outline" class="text-[11px] opacity-70"></ion-icon>
+                    <ion-icon name="open-outline" class="text-[11px] opacity-70"></ion-icon>
                 </a>
                 <a href="{{ route('contact') }}"
                     class="py-1 transition-colors {{ request()->routeIs('contact') ? 'text-white font-medium border-b-2 border-white' : 'hover:text-white' }}">
