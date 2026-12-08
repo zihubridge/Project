@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="scroll-smooth" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
@@ -8,10 +8,22 @@
 
     <link rel="icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}">
 
-    <!-- Editorial Fintech Typography: Manrope (Headings), IBM Plex Sans (Body), IBM Plex Mono (Data) -->
+    <!-- Typography: Instrument Sans (UI + headings), JetBrains Mono (addresses, hashes) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#07080E">
+    <script>
+        // Theme: saved choice first, otherwise follow the system setting. Runs before paint to avoid a flash.
+        (function () {
+            var saved = null;
+            try { saved = localStorage.getItem('zb-theme'); } catch (e) {}
+            var theme = saved || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+            document.documentElement.setAttribute('data-theme', theme);
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', theme === 'light' ? '#F5F6FA' : '#07080E');
+        })();
+    </script>
 
     {{-- Load Tailwind & JS using Vite --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -38,7 +50,7 @@
 
 </head>
 
-<body class="min-h-screen flex flex-col bg-[#FBF9F5] text-[#121417] antialiased selection:bg-[#121417] selection:text-white">
+<body class="site min-h-screen flex flex-col bg-canvas text-ink font-sans antialiased">
 
     @include('layout.header')
     <div class="flex-1">
