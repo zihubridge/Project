@@ -42,9 +42,7 @@ Route::get('/sitemap.xml', function () {
         ->header('Cache-Control', 'public, max-age=3600');
 })->name('sitemap');
 
-Route::get('/whitepaper', function () {
-    return response()->file(public_path('whitepaper.pdf'));
-})->name('whitepaper');
+Route::view('/whitepaper', 'pages.whitepaper')->name('whitepaper');
 
 /* ==========================================================================
    Admin Operations Console Routes

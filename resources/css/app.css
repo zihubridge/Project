@@ -1,51 +1,229 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   ZihuBridge design tokens
+   Dark-first, one family (Instrument Sans) + mono only for hashes/addresses.
+   Colors are taken from the ZihuBridge mark (cyan -> violet).
+   ========================================================================== */
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-heading: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* surfaces */
+    --color-canvas: #07080E;
+    --color-surface: #0D0F18;
+    --color-surface-2: #131624;
+    --color-well: #141726;
+    --color-field: #1A1E30;
+    --color-field-hover: #22273C;
+
+    /* lines */
+    --color-line: #1C2031;
+    --color-line-2: #272C42;
+    --color-line-3: #383E5A;
+
+    /* text */
+    --color-ink: #F3F4F9;
+    --color-ink-1: #D9DCE8;
+    --color-ink-2: #AEB3C8;
+    --color-ink-3: #8F95AD;
+    --color-ink-4: #767C97;
+    --color-ink-5: #5B6180;
+
+    /* brand */
+    --color-brand: #7B5CFF;
+    --color-brand-hover: #6A48FF;
+    --color-brand-soft: rgb(123 92 255 / 0.14);
+    --color-cyan: #3CD6EE;
+    --color-ok: #3DDC97;
+}
+
 @layer base {
     :root {
-        --font-heading: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
-        --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+        --glow-a: rgb(123 92 255 / 0.16);
+        --glow-b: rgb(60 214 238 / 0.07);
+        --card-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.8);
+        --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23AEB3C8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     }
+
+    html:has(body.site) {
+        color-scheme: dark;
+        background-color: var(--color-canvas);
+    }
+
+    /* ---------- Light theme: same tokens, light values ---------- */
+    html[data-theme="light"] {
+        color-scheme: light;
+        --color-canvas: #F5F6FA;
+        --color-surface: #FFFFFF;
+        --color-surface-2: #EFF1F7;
+        --color-well: #F3F4F9;
+        --color-field: #E8EBF3;
+        --color-field-hover: #DDE1EC;
+        --color-line: #E2E5EE;
+        --color-line-2: #D2D7E4;
+        --color-line-3: #B6BDD0;
+        --color-ink: #0E1020;
+        --color-ink-1: #23263A;
+        --color-ink-2: #474D66;
+        --color-ink-3: #5F6681;
+        --color-ink-4: #767D96;
+        --color-ink-5: #9AA0B6;
+        --color-brand: #6D4DFF;
+        --color-brand-hover: #5B3AF0;
+        --color-ok: #0E9F6E;
+        --glow-a: rgb(123 92 255 / 0.12);
+        --glow-b: rgb(60 214 238 / 0.10);
+        --card-shadow: 0 30px 60px -30px rgb(40 30 110 / 0.25), 0 1px 2px rgb(16 18 40 / 0.06);
+        --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23474D66' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+
 
     body {
         font-family: var(--font-sans);
-        color: #121417;
-        background-color: #FBF9F5;
-        letter-spacing: -0.01em;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    body.site {
+        color: var(--color-ink);
+        background-color: var(--color-canvas);
+        background-image:
+            radial-gradient(900px 480px at 85% -120px, var(--glow-a), transparent 70%),
+            radial-gradient(700px 420px at 0% 0%, var(--glow-b), transparent 70%);
+        background-repeat: no-repeat;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        letter-spacing: -0.005em;
     }
 
     h1, h2, h3, h4, h5, h6, .font-heading {
         font-family: var(--font-heading);
-        letter-spacing: -0.025em;
+        letter-spacing: -0.022em;
     }
+
+    h1 { letter-spacing: -0.035em; }
 
     code, pre, .font-mono {
         font-family: var(--font-mono);
         font-variant-numeric: tabular-nums;
+        letter-spacing: 0;
+    }
+
+    .site select {
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: var(--chevron);
+        background-repeat: no-repeat;
+        background-position: right 0.85rem center;
+        padding-right: 2.25rem !important;
+        cursor: pointer;
+    }
+
+    .site select option {
+        background-color: var(--color-surface-2);
+        color: var(--color-ink);
+    }
+
+    input[type="checkbox"], input[type="radio"] {
+        accent-color: var(--color-brand);
     }
 
     ::selection {
-        background-color: #2563EB;
+        background-color: var(--color-brand);
         color: #FFFFFF !important;
     }
 
-    ::-moz-selection {
-        background-color: #2563EB;
+    .site ::-webkit-scrollbar { width: 10px; height: 10px; }
+    .site ::-webkit-scrollbar-track { background: var(--color-canvas); }
+    .site ::-webkit-scrollbar-thumb { background: var(--color-line-2); border-radius: 999px; border: 2px solid var(--color-canvas); }
+}
+
+@layer components {
+    /* Primary call to action: brand gradient pill */
+    .btn-primary {
+        background-image: linear-gradient(100deg, #7B5CFF 0%, #6A48FF 55%, #4F7BFF 100%);
         color: #FFFFFF !important;
+        border-radius: 9999px !important;
+        box-shadow: 0 8px 24px -8px rgb(123 92 255 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.18);
+        transition: filter .15s ease, transform .15s ease;
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+
+    /* The swap widget card */
+    #swapTerminalApp {
+        border-radius: 28px !important;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--color-surface-2) 92%, transparent), color-mix(in srgb, var(--color-surface) 96%, transparent)) !important;
+        border-color: var(--color-line-2) !important;
+        box-shadow: var(--card-shadow);
+        backdrop-filter: blur(12px);
     }
 
-    input::selection, textarea::selection {
-        background-color: #2563EB;
-        color: #FFFFFF !important;
+    /* Big swap amounts: sans + tabular figures, like leading DEX widgets */
+    #swapAmountInput, #estimatedOutputInput {
+        font-family: var(--font-sans) !important;
+        font-weight: 500;
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+        font-size: 2.25rem;
+        line-height: 1.15;
     }
+    html[data-theme="light"] #swapTerminalApp { background: #FFFFFF !important; }
+    #estimatedOutputInput { color: var(--color-ink) !important; }
 
-    #swapTerminalApp ::selection,
-    #swapTerminalApp input::selection {
-        background-color: #3B82F6;
-        color: #FFFFFF !important;
+    #swapTerminalApp select,
+    #swapTerminalApp input[type="text"]:not(#swapAmountInput):not(#estimatedOutputInput) {
+        border-radius: 12px;
     }
 }
 
 .tabular-nums {
     font-variant-numeric: tabular-nums;
+}
+
+.text-gradient-brand {
+    background-image: linear-gradient(90deg, #3CD6EE 0%, #7B5CFF 60%, #A88BFF 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* Unlayered so they beat Tailwind utilities */
+/* status colors need darker shades on light backgrounds */
+html[data-theme="light"] .site [class*="text-emerald-3"],
+html[data-theme="light"] .site [class*="text-emerald-4"] { color: #047857; }
+html[data-theme="light"] .site [class*="text-rose-2"],
+html[data-theme="light"] .site [class*="text-rose-3"],
+html[data-theme="light"] .site [class*="text-rose-4"] { color: #BE123C; }
+html[data-theme="light"] .site [class*="text-amber-2"],
+html[data-theme="light"] .site [class*="text-amber-3"] { color: #B45309; }
+html[data-theme="light"] .site [class*="bg-rose-950"] { background-color: #FFF1F2; }
+html[data-theme="light"] .site [class*="bg-emerald-950"] { background-color: #ECFDF5; }
+html[data-theme="light"] .site [class*="border-rose-8"] { border-color: #FECDD3; }
+
+/* logo swap */
+.logo-for-light { display: none; }
+html[data-theme="light"] .logo-for-dark { display: none; }
+html[data-theme="light"] .logo-for-light { display: inline-block; }
+.theme-icon-sun { display: none; }
+html[data-theme="light"] .theme-icon-sun { display: inline-block; }
+html[data-theme="light"] .theme-icon-moon { display: none; }
+
+/* Whitepaper long-form text */
+@layer components {
+    .wp-prose > section { scroll-margin-top: 6rem; padding-top: 2.5rem; margin-top: 2.5rem; border-top: 1px solid var(--color-line); }
+    .wp-prose > section:first-child { padding-top: 0; margin-top: 0; border-top: 0; }
+    .wp-prose section > h2 { font-size: 1.75rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em; color: var(--color-ink); margin-bottom: 1rem; }
+    .wp-prose section > h3 { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.015em; color: var(--color-ink); margin-top: 1.75rem; margin-bottom: 0.5rem; }
+    .wp-prose section > p { font-size: 1rem; line-height: 1.75; color: var(--color-ink-2); margin-top: 0.875rem; }
+    .wp-prose section > ul { margin-top: 1rem; display: grid; gap: 0.625rem; }
+    .wp-prose section > ul > li { position: relative; padding-left: 1.25rem; font-size: 1rem; line-height: 1.7; color: var(--color-ink-2); }
+    .wp-prose section > ul > li::before { content: ''; position: absolute; left: 0; top: 0.7em; width: 6px; height: 6px; border-radius: 999px; background: var(--color-brand); }
+    .wp-prose strong { color: var(--color-ink); font-weight: 600; }
+    .wp-prose code { font-family: var(--font-mono); font-size: 0.85em; padding: 0.1em 0.4em; border-radius: 6px; background: var(--color-surface-2); border: 1px solid var(--color-line); color: var(--color-ink); }
+    .wp-prose section > p a { color: var(--color-brand); text-decoration: underline; text-underline-offset: 3px; }
+    .wp-prose .wp-note { font-size: 0.875rem; color: var(--color-ink-4); padding-left: 0.875rem; border-left: 2px solid var(--color-line-2); }
 }

@@ -262,9 +262,9 @@ async function initSwapTerminal() {
         btn.addEventListener('click', () => {
             appState.slippageBps = parseInt(btn.getAttribute('data-slippage-bps') || '100', 10);
             document.querySelectorAll('.slippage-btn').forEach((b) => {
-                b.className = 'slippage-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition font-mono text-xs cursor-pointer';
+                b.className = 'slippage-btn px-3 py-1 rounded-full text-ink-3 hover:text-ink transition text-xs font-medium tabular-nums cursor-pointer';
             });
-            btn.className = 'slippage-btn px-2.5 py-1 rounded-md bg-white text-[#0B0F19] font-bold font-mono text-xs cursor-pointer';
+            btn.className = 'slippage-btn px-3 py-1 rounded-full bg-ink text-canvas font-semibold text-xs tabular-nums cursor-pointer';
             scheduleQuoteRefresh();
         });
     });
@@ -641,15 +641,15 @@ async function validateAddressField(type) {
         if (badgeEl) {
             const cleanMsg = res.message ? res.message.replace(/^[✗✕✖xX✓✔]\s*/, '').trim() : '';
             badgeEl.textContent = res.valid ? 'Valid address' : (cleanMsg || 'Invalid address');
-            badgeEl.className = res.valid ? 'text-xs text-emerald-400 font-mono' : 'text-xs text-rose-400 font-mono';
+            badgeEl.className = res.valid ? 'text-xs text-emerald-400 tabular-nums' : 'text-xs text-rose-400 tabular-nums';
         }
 
         if (res.valid) {
             inputEl.classList.remove('border-rose-500');
-            inputEl.classList.add('border-[#222938]');
+            inputEl.classList.add('border-line');
         } else {
             inputEl.classList.add('border-rose-500');
-            inputEl.classList.remove('border-[#222938]');
+            inputEl.classList.remove('border-line');
         }
 
         return Boolean(res.valid);
@@ -657,10 +657,10 @@ async function validateAddressField(type) {
         if (badgeEl) {
             const raw = err.message || 'Invalid address';
             badgeEl.textContent = raw.replace(/^[✗✕✖xX✓✔]\s*/, '').trim();
-            badgeEl.className = 'text-xs text-rose-400 font-mono';
+            badgeEl.className = 'text-xs text-rose-400 tabular-nums';
         }
         inputEl.classList.add('border-rose-500');
-        inputEl.classList.remove('border-[#222938]');
+        inputEl.classList.remove('border-line');
         return false;
     }
 }
@@ -788,24 +788,24 @@ function renderDynamicNetworksGrid(networks) {
     if (!container || !networks || !networks.length) return;
 
     container.innerHTML = `
-        <div class="divide-y divide-[#E8E5DF] border-y border-[#E8E5DF]">
+        <div class="divide-y divide-line border-y border-line">
             ${networks.map((net) => {
                 const family = (net.chain_family || 'EVM').toUpperCase();
                 const activeCount = net.active_assets_count || 0;
                 return `
-                    <div class="py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group hover:bg-[#F4F1EA]/60 px-3 -mx-3 rounded-md transition cursor-pointer network-ledger-row" data-network-slug="${net.slug}">
+                    <div class="py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group hover:bg-surface-2/60 px-3 -mx-3 rounded-full transition cursor-pointer network-ledger-row" data-network-slug="${net.slug}">
                         <div class="flex items-center min-w-[200px]">
                             <div>
-                                <div class="font-medium text-base text-[#121417] group-hover:text-black">${net.display_name}</div>
-                                <div class="text-xs text-[#6B7280] font-normal">${family} · Native ${net.native_symbol || 'asset'}</div>
+                                <div class="font-medium text-base text-ink group-hover:text-ink">${net.display_name}</div>
+                                <div class="text-xs text-ink-3 font-normal">${family} · Native ${net.native_symbol || 'asset'}</div>
                             </div>
                         </div>
-                        <div class="text-xs sm:text-sm text-[#52565E] hidden md:block">
+                        <div class="text-xs sm:text-sm text-ink-2 hidden md:block">
                             ${activeCount} verified token${activeCount === 1 ? '' : 's'} available
                         </div>
                         <div class="flex items-center justify-between sm:justify-end gap-4">
-                            <span class="text-xs text-emerald-800 font-medium bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded">Active Route</span>
-                            <span class="text-xs font-medium text-[#121417] group-hover:underline flex items-center gap-1">
+                            <span class="text-xs text-emerald-300 font-medium bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded">Active Route</span>
+                            <span class="text-xs font-medium text-ink group-hover:underline flex items-center gap-1">
                                 <span>Select</span>
                                 <span>&rarr;</span>
                             </span>
@@ -852,34 +852,34 @@ async function renderDynamicTokenDiscoveryTable() {
             const family = (asset.chain_family || 'EVM').toUpperCase();
 
             return `
-                <div class="py-5 px-3 sm:px-4 border-b border-[#E8E5DF] flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#F4F1EA]/50 transition group">
+                <div class="py-5 px-3 sm:px-4 border-b border-line flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-2/50 transition group">
                     <div class="flex items-center gap-4">
-                        <div class="w-10 h-10 rounded-full bg-[#EAE7E0] border border-[#DDD9D0] flex items-center justify-center font-semibold text-sm text-[#121417]">
+                        <div class="w-10 h-10 rounded-full bg-field border border-line-2 flex items-center justify-center font-semibold text-sm text-ink">
                             ${asset.symbol ? asset.symbol.slice(0, 4) : '•'}
                         </div>
                         <div>
-                            <div class="text-base font-semibold text-[#121417] group-hover:text-black">
+                            <div class="text-base font-semibold text-ink group-hover:text-ink">
                                 ${asset.display_name || asset.symbol}
-                                <span class="text-xs font-mono font-normal text-[#6B7280] ml-1.5">${asset.symbol}</span>
+                                <span class="text-xs tabular-nums font-normal text-ink-3 ml-1.5">${asset.symbol}</span>
                             </div>
-                            <div class="text-xs text-[#52565E] mt-0.5">${network} (${family}) · ${asset.is_native ? 'Native Asset' : 'Smart Contract Token'}</div>
+                            <div class="text-xs text-ink-2 mt-0.5">${network} (${family}) · ${asset.is_native ? 'Native Asset' : 'Smart Contract Token'}</div>
                         </div>
                     </div>
                     
                     <div class="flex flex-wrap items-center justify-between md:justify-end gap-6 text-sm">
                         <div class="text-left md:text-right">
-                            <div class="text-xs text-[#8A8F99]">Reference Price</div>
-                            <div class="font-mono text-sm font-medium text-[#121417]">${price}</div>
+                            <div class="text-xs text-ink-4">Reference Price</div>
+                            <div class="tabular-nums text-sm font-medium text-ink">${price}</div>
                         </div>
 
                         <div class="text-left md:text-right">
-                            <div class="text-xs text-[#8A8F99]">Route Availability</div>
-                            <div class="inline-flex items-center text-xs text-emerald-800 font-medium">
+                            <div class="text-xs text-ink-4">Route Availability</div>
+                            <div class="inline-flex items-center text-xs text-emerald-300 font-medium">
                                 Active Solver Route
                             </div>
                         </div>
 
-                        <button type="button" class="select-token-for-swap-btn px-4 py-2 text-xs font-medium text-[#121417] bg-[#EAE7E0] hover:bg-[#121417] hover:text-white rounded border border-[#DDD9D0] transition cursor-pointer"
+                        <button type="button" class="select-token-for-swap-btn px-4 py-2 text-xs font-medium text-ink bg-field hover:bg-brand hover:text-white hover:border-brand rounded-full border border-line-2 transition cursor-pointer"
                             data-asset-id="${asset.id}" data-network-slug="${asset.network_slug}">
                             Select in Swap &rarr;
                         </button>
@@ -1117,8 +1117,8 @@ function renderOrderStatus(order) {
             if (labelEl) labelEl.textContent = step.label;
             if (txLinkEl && step.tx_hash) {
                 txLinkEl.innerHTML = step.explorer_url
-                    ? `<a href="${step.explorer_url}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline font-mono">View Tx &nearr;</a>`
-                    : `<span class="font-mono text-slate-400">${step.tx_hash.slice(0, 14)}...</span>`;
+                    ? `<a href="${step.explorer_url}" target="_blank" rel="noopener noreferrer" class="text-brand hover:underline tabular-nums">View Tx &nearr;</a>`
+                    : `<span class="font-mono text-ink-3">${step.tx_hash.slice(0, 14)}...</span>`;
             }
         });
     }
@@ -1176,34 +1176,34 @@ async function initSwapHistoryPage() {
             const rows = res.data || [];
 
             if (!rows.length) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-12 text-center text-[#8A8F99] font-sans">No swap records found for this query.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="py-12 text-center text-ink-4 font-sans">No swap records found for this query.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = rows.map((item) => `
-                <tr class="hover:bg-[#FAF8F5] transition">
-                    <td class="py-3.5 px-4 font-mono text-xs font-medium text-[#121417]">${item.swap_uuid.slice(0, 12)}...</td>
+                <tr class="hover:bg-surface-2 transition">
+                    <td class="py-3.5 px-4 font-mono text-xs font-medium text-ink">${item.swap_uuid.slice(0, 12)}...</td>
                     <td class="py-3.5 px-4">
-                        <span class="font-semibold text-[#121417] font-sans">${item.source.amount_in} ${item.source.symbol}</span>
-                        <span class="block text-xs text-[#6B7280] font-sans">${item.source.network_name}</span>
+                        <span class="font-semibold text-ink font-sans">${item.source.amount_in} ${item.source.symbol}</span>
+                        <span class="block text-xs text-ink-3 font-sans">${item.source.network_name}</span>
                     </td>
                     <td class="py-3.5 px-4">
-                        <span class="font-semibold text-[#0F6B48] font-sans">${item.destination.actual_amount_out || item.destination.expected_amount_out} ${item.destination.symbol}</span>
-                        <span class="block text-xs text-[#6B7280] font-sans">${item.destination.network_name}</span>
+                        <span class="font-semibold text-ok font-sans">${item.destination.actual_amount_out || item.destination.expected_amount_out} ${item.destination.symbol}</span>
+                        <span class="block text-xs text-ink-3 font-sans">${item.destination.network_name}</span>
                     </td>
                     <td class="py-3.5 px-4">
-                        <span class="inline-block px-2.5 py-0.5 rounded text-[11px] font-heading font-medium bg-[#F0ECE1] text-[#2D3139] border border-[#DDD9D0]">${item.status_label}</span>
+                        <span class="inline-block px-2.5 py-0.5 rounded text-[11px] font-heading font-medium bg-field text-ink-1 border border-line-2">${item.status_label}</span>
                     </td>
-                    <td class="py-3.5 px-4 text-xs text-[#6B7280] font-mono">${item.created_at ? new Date(item.created_at).toLocaleString() : '-'}</td>
+                    <td class="py-3.5 px-4 text-xs text-ink-3 tabular-nums">${item.created_at ? new Date(item.created_at).toLocaleString() : '-'}</td>
                     <td class="py-3.5 px-4 text-right">
-                        <a href="/swap/${encodeURIComponent(item.swap_uuid)}" class="inline-flex items-center text-xs px-3 py-1.5 rounded-md bg-[#121417] text-white hover:bg-black font-heading font-medium transition">
+                        <a href="/swap/${encodeURIComponent(item.swap_uuid)}" class="inline-flex items-center text-xs px-3 py-1.5 rounded-full bg-brand text-white hover:bg-brand-hover font-heading font-medium transition">
                             View
                         </a>
                     </td>
                 </tr>
             `).join('');
         } catch (err) {
-            tbody.innerHTML = `<tr><td colspan="6" class="py-12 text-center text-rose-600 font-sans">${err.message || 'Failed to load swap history.'}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" class="py-12 text-center text-rose-400 font-sans">${err.message || 'Failed to load swap history.'}</td></tr>`;
         }
     }
 
@@ -1253,7 +1253,7 @@ function initCopyButtons() {
             try {
                 await navigator.clipboard.writeText(text);
                 const prev = btn.innerHTML;
-                btn.innerHTML = '<span class="text-white font-medium inline-flex items-center gap-1"><ion-icon name="checkmark-outline" class="text-white text-xs"></ion-icon><span class="text-white">Copied!</span></span>';
+                btn.innerHTML = '<span class="text-ink font-medium inline-flex items-center gap-1"><ion-icon name="checkmark-outline" class="text-ink text-xs"></ion-icon><span class="text-ink">Copied!</span></span>';
                 setTimeout(() => {
                     btn.innerHTML = prev;
                 }, 1500);
@@ -1285,3 +1285,35 @@ async function fetchJson(url, options = {}) {
 
     return data;
 }
+
+
+// ---------------------------------------------------------------------------
+// Light / dark theme toggle (initial theme is set inline in layout/master)
+// ---------------------------------------------------------------------------
+(function initThemeToggle() {
+    const root = document.documentElement;
+    const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+    const apply = (theme) => {
+        root.setAttribute('data-theme', theme);
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#F5F6FA' : '#07080E');
+    };
+    const bind = () => {
+        const btn = document.getElementById('themeToggleBtn');
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+            const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+            apply(next);
+            try { localStorage.setItem('zb-theme', next); } catch (e) {}
+        });
+    };
+    if (media && media.addEventListener) {
+        media.addEventListener('change', (e) => {
+            let saved = null;
+            try { saved = localStorage.getItem('zb-theme'); } catch (err) {}
+            if (!saved) apply(e.matches ? 'light' : 'dark');
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+    else bind();
+})();
