@@ -38,13 +38,50 @@ class SwapPairCatalog
     {
         $all = $this->all();
 
-        return array_values(array_filter(array_map(fn ($s) => $all[$s] ?? null, config('swap_pairs.featured', []))));
+        $list = array_values(array_filter(array_map(fn ($s) => $all[$s] ?? null, config('swap_pairs.featured', []))));
+
+        // Hide pairs that cannot be quoted right now (provider outage); keep the list if all are hit.
+        $working = array_values(array_filter($list, fn ($p) => $this->isAvailable($p)));
+
+        return $working ?: $list;
     }
 
     /** Pairs whose two assets are live in the catalog. */
     public function live(): array
     {
         return array_filter($this->all(), fn ($p) => $this->isLive($p));
+    }
+
+    /** Live pairs that can also be quoted right now (no provider outage on either coin). For the sitemap. */
+    public function available(): array
+    {
+        return array_filter($this->live(), fn ($p) => $this->isAvailable($p));
+    }
+
+    /** Both coins have a provider that is up right now. Temporary: comes back when the provider does. */
+    public function isAvailable(array $pair): bool
+    {
+        $keys = $this->liveAssetKeys();
+        if (!$keys) {
+            return true;
+        }
+
+        $availability = app(AssetAvailability::class);
+        foreach (['from', 'to'] as $side) {
+            $ids = $keys[$pair[$side]['network'] . '|' . $pair[$side]['symbol']] ?? [];
+            $any = false;
+            foreach ($ids as $id) {
+                if ($availability->isAvailable((int) $id)) {
+                    $any = true;
+                    break;
+                }
+            }
+            if (!$any) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function isLive(array $pair): bool
@@ -82,17 +119,18 @@ class SwapPairCatalog
         return array_slice(array_values($list), 0, $limit);
     }
 
-    /** @return array<string, true>|null "network|SYMBOL" => true */
+    /** @return array<string, int[]>|null "network|SYMBOL" => asset ids */
     private function liveAssetKeys(): ?array
     {
         try {
-            return Cache::remember('seo:swap-pairs:live-assets', 3600, function () {
+            return Cache::remember('seo:swap-pairs:live-assets:v2', 3600, function () {
                 return CryptoAsset::query()
                     ->where('crypto_assets.is_enabled', true)
                     ->whereHas('network', fn ($q) => $q->where('is_enabled', true))
                     ->with('network:id,slug')
                     ->get(['id', 'blockchain_network_id', 'symbol'])
-                    ->mapWithKeys(fn ($a) => [($a->network?->slug) . '|' . strtoupper($a->symbol) => true])
+                    ->groupBy(fn ($a) => ($a->network?->slug) . '|' . strtoupper($a->symbol))
+                    ->map(fn ($group) => $group->pluck('id')->map(fn ($id) => (int) $id)->all())
                     ->all();
             });
         } catch (Throwable) {

@@ -19,10 +19,12 @@
                 <x-icon name="moon" class="theme-icon-moon" />
                 <x-icon name="sun" class="theme-icon-sun" />
             </button>
-            <button id="openWalletModalBtn" type="button"
-                class="btn btn-primary h-10 px-4 text-sm">
+            <button id="openWalletModalBtn" type="button" aria-label="Connect wallet"
+                class="btn btn-primary h-10 px-3 sm:px-4 text-sm whitespace-nowrap shrink-0">
                 <x-icon name="wallet" :size="18" />
-                <span id="connectedWalletBadgeText">Connect wallet</span>
+                {{-- Full text from 640px up; on phones only "Connect" so the header stays on one line. --}}
+                <span id="connectedWalletBadgeText" class="hidden sm:inline max-w-[180px] truncate">Connect wallet</span>
+                <span class="sm:hidden" data-wallet-short>Connect</span>
             </button>
             <button id="mobileMenuBtn" type="button" aria-label="Toggle navigation menu"
                 class="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-xl text-white hover:bg-white/10 border border-white/15">

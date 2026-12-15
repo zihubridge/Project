@@ -6,13 +6,16 @@
     $pairIsLive = $pairIsLive ?? true;
     $relatedPairs = $relatedPairs ?? [];
     $featuredPairs = $featuredPairs ?? app(\App\Services\Swap\SwapPairCatalog::class)->featured();
+    $pairIsAvailable = $pairIsAvailable ?? true;
+    // Same value the providers charge (admin Platform fees page), so stats and quotes always match.
+    $platformFeeLabel = \App\Models\PlatformFeeConfiguration::publicFeeLabel();
 
     $homeFaqs = [
         ['Do I need an account?', 'No. Pick your pair, paste your address and send the deposit. There is no sign-up and no KYC on our side.'],
         ['Does ZihuBridge hold my funds?', 'No. Each exchange uses a one-time deposit address from the NEAR Intents network, and solvers deliver directly to your wallet.'],
         ['What if the price moves?', 'Every quote locks a guaranteed minimum based on your slippage. If a solver cannot meet it, the order is not filled and your deposit is refunded.'],
         ['How long does an exchange take?', 'Most finish in a few minutes. It depends on confirmation times of the networks involved. The widget shows an estimate with each quote.'],
-        ['What are the fees?', 'A planned 1% platform fee plus solver fees, all included in the quote you see. Network gas on the sending side is paid from your wallet.'],
+        ['What are the fees?', 'A ' . $platformFeeLabel . ' platform fee plus solver fees, all included in the quote you see. Network gas on the sending side is paid from your wallet.'],
         ['How do I track my exchange?', 'Paste the exchange ID from your order page into the tracker above, or open Track & history.'],
     ];
     // One list feeds both the visible FAQ and the FAQPage schema.
@@ -112,6 +115,12 @@
                     </div>
                 </div>
 
+                @if ($pair && !$pairIsAvailable)
+                    <div class="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-sm text-amber-200">
+                        {{ $pair['from_label'] }} to {{ $pair['to_label'] }} is temporarily unavailable because a liquidity provider is down. It comes back automatically. You can pick another pair below meanwhile.
+                    </div>
+                @endif
+
                 <!-- Send / Receive -->
                 <div class="relative grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3">
 
@@ -192,9 +201,9 @@
                             </label>
                             <div class="flex items-center gap-2">
                                 <span id="recipientValidationBadge" class="tabular-nums text-xs"></span>
-                                <button type="button" data-copy-target="#recipientAddressInput" title="Copy address"
+                                <button type="button" data-paste-copy-target="#recipientAddressInput" title="Paste address"
                                     class="text-ink-4 hover:text-ink transition text-xs inline-flex items-center gap-1 cursor-pointer">
-                                    <x-icon name="copy" :size="15" /><span>Copy</span>
+                                    <x-icon name="paste" :size="15" /><span>Paste</span>
                                 </button>
                             </div>
                         </div>
@@ -216,9 +225,9 @@
                             <div class="flex items-center gap-2">
                                 <button type="button" id="useConnectedWalletForRefundBtn"
                                     class="hidden text-brand hover:underline text-xs font-medium cursor-pointer">Use my wallet</button>
-                                <button type="button" data-copy-target="#refundAddressInput" title="Copy address"
+                                <button type="button" data-paste-copy-target="#refundAddressInput" title="Paste address"
                                     class="text-ink-4 hover:text-ink transition text-xs inline-flex items-center gap-1 cursor-pointer">
-                                    <x-icon name="copy" :size="15" /><span>Copy</span>
+                                    <x-icon name="paste" :size="15" /><span>Paste</span>
                                 </button>
                             </div>
                         </div>
@@ -232,7 +241,7 @@
 
                 <!-- Quote details -->
                 <div id="quoteDetailsCard" class="hidden mt-4 rounded-2xl bg-surface-2 border border-line p-4 text-sm tabular-nums">
-                    <dl class="grid grid-cols-2 md:grid-cols-5 gap-x-4 gap-y-3">
+                    <dl class="quote-details grid grid-cols-2 md:grid-cols-5 gap-x-4 gap-y-3 [&>div]:min-w-0 [&_dd]:break-words [&_dd]:[overflow-wrap:anywhere]">
                         <div><dt class="text-xs text-ink-4">Provider</dt><dd id="quoteProviderBadge" class="mt-0.5 font-medium text-ink"></dd></div>
                         <div><dt class="text-xs text-ink-4">Rate</dt><dd id="quoteRateText" class="mt-0.5 text-ink"></dd></div>
                         <div><dt class="text-xs text-ink-4">Guaranteed minimum</dt><dd id="quoteMinOutText" class="mt-0.5 font-semibold text-emerald-400"></dd></div>
@@ -282,7 +291,7 @@
             <dl class="grid grid-cols-3 gap-6 sm:gap-12">
                 <div><dt class="text-xs text-ink-4">Networks</dt><dd class="text-2xl font-heading font-semibold tabular-nums"><span id="statActiveNetworks">--</span></dd></div>
                 <div><dt class="text-xs text-ink-4">Coins</dt><dd class="text-2xl font-heading font-semibold tabular-nums"><span id="statActiveAssets">--</span></dd></div>
-                <div><dt class="text-xs text-ink-4">Platform fee</dt><dd class="text-2xl font-heading font-semibold tabular-nums">1%</dd></div>
+                <div><dt class="text-xs text-ink-4">Platform fee</dt><dd class="text-2xl font-heading font-semibold tabular-nums">{{ $platformFeeLabel }}</dd></div>
             </dl>
             <form id="quickTrackSwapForm" class="flex w-full lg:w-[460px] gap-2">
                 <label for="quickTrackSwapInput" class="sr-only">Exchange ID</label>

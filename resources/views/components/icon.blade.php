@@ -6,6 +6,7 @@
         'arrow-down' => '<path d="M12 4.5v14m-6-5.5 6 6 6-6" stroke-width="2"/>',
         'swap' => '<path d="M7 4v15m0 0-3.5-3.5M7 19l3.5-3.5M17 20V5m0 0-3.5 3.5M17 5l3.5 3.5" stroke-width="2"/>',
         'copy' => '<rect x="8.5" y="8.5" width="11" height="11" rx="3" fill="currentColor" fill-opacity=".14"/><path d="M15.5 8.5V7a2.5 2.5 0 0 0-2.5-2.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/>',
+        'paste' => '<rect x="5.5" y="5" width="13" height="15.5" rx="3" fill="currentColor" fill-opacity=".14"/><path d="M9 5V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V5M9 12h6M9 15.5h4"/>',
         'check' => '<path d="m5 12.5 4.5 4.5L19 7.5" stroke-width="2.2"/>',
         'wallet' => '<path d="M4 8.5A3.5 3.5 0 0 1 7.5 5H17a2 2 0 0 1 2 2v1.5" /><rect x="4" y="8.5" width="16.5" height="11" rx="3" fill="currentColor" fill-opacity=".14"/><circle cx="16" cy="14" r="1.4" fill="currentColor" stroke="none"/>',
         'sun' => '<circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity=".18"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/>',

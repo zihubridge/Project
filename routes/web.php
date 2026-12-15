@@ -33,7 +33,9 @@ Route::get('/sitemap.xml', function () {
         ['url' => route('terms'), 'freq' => 'yearly', 'priority' => '0.3'],
         ['url' => route('swap.pairs'), 'freq' => 'weekly', 'priority' => '0.7'],
     ];
-    foreach (app(\App\Services\Swap\SwapPairCatalog::class)->live() as $pair) {
+    // Only pairs that can be quoted right now. Pairs hit by a provider outage (e.g. XLM while
+    // NEAR Intents is down) drop out and come back automatically when the provider is up again.
+    foreach (app(\App\Services\Swap\SwapPairCatalog::class)->available() as $pair) {
         $pages[] = ['url' => $pair['url'], 'freq' => 'daily', 'priority' => '0.8'];
     }
     $lastmod = now()->toDateString();

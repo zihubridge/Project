@@ -58,6 +58,25 @@ class AmountNormalizer
         return $trimmed === '' ? '0' : $trimmed;
     }
 
+    /**
+     * Short human number for messages, 3 significant digits ("0.000412", "1250").
+     * $roundUp: round up (for minimums) instead of down (for maximums).
+     */
+    public static function roundForDisplay(string $value, bool $roundUp = true): string
+    {
+        $v = (float) $value;
+        if ($v <= 0 || !is_finite($v)) {
+            return '0';
+        }
+
+        $magnitude = (int) floor(log10($v));
+        $decimals = max(0, 2 - $magnitude);
+        $factor = 10 ** $decimals;
+        $rounded = $roundUp ? ceil($v * $factor - 1e-9) / $factor : floor($v * $factor + 1e-9) / $factor;
+
+        return self::trimTrailingZeros(number_format($rounded, $decimals, '.', ''));
+    }
+
     public static function calculateExchangeRate(string $amountInHuman, string $amountOutHuman): string
     {
         if (bccomp($amountInHuman, '0', 18) <= 0) {

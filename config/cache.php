@@ -18,6 +18,17 @@ return [
     'default' => env('CACHE_STORE', 'database'),
 
     /*
+    | Store used by rate limiters (throttle middleware). File, so a 429 can still be
+    | returned when the database is out of connections.
+    */
+    'limiter' => env('CACHE_LIMITER_STORE', 'file'),
+
+    // Full-page cache for public pages (App\Http\Middleware\CachePublicPages).
+    'page_cache_enabled' => (bool) env('PAGE_CACHE_ENABLED', true),
+    'page_ttl' => (int) env('PAGE_CACHE_TTL', 300),
+    'web_pages_per_minute' => (int) env('WEB_PAGES_PER_MINUTE', 120),
+
+    /*
     |--------------------------------------------------------------------------
     | Cache Stores
     |--------------------------------------------------------------------------
@@ -50,6 +61,14 @@ return [
             'driver' => 'file',
             'path' => storage_path('framework/cache/data'),
             'lock_path' => storage_path('framework/cache/data'),
+        ],
+
+        // Rendered public pages (see App\Http\Middleware\CachePublicPages). Kept apart so it can be
+        // flushed on its own, and so busy pages never need the database.
+        'pages' => [
+            'driver' => 'file',
+            'path' => storage_path('framework/cache/pages'),
+            'lock_path' => storage_path('framework/cache/pages'),
         ],
 
         'memcached' => [

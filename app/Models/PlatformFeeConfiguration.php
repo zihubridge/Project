@@ -41,4 +41,32 @@ class PlatformFeeConfiguration extends Model
             ->latest('id')
             ->first();
     }
+
+    /**
+     * Fee shown on public pages (bps). Same source the providers use: active admin setting,
+     * else the NEAR_INTENTS_PARTNER_FEE_BPS env value. Cached for 10 minutes.
+     */
+    public static function publicFeeBps(): int
+    {
+        try {
+            return (int) \Illuminate\Support\Facades\Cache::remember('platform-fee:public-bps', 600, function () {
+                $active = self::getActive();
+                if ($active) {
+                    return (int) $active->fee_bps;
+                }
+
+                return max(0, (int) config('services.near_intents.partner_fee_bps', 0));
+            });
+        } catch (\Throwable) {
+            return max(0, (int) config('services.near_intents.partner_fee_bps', 0));
+        }
+    }
+
+    /** "1%", "0.5%", "0%" */
+    public static function publicFeeLabel(): string
+    {
+        $pct = rtrim(rtrim(number_format(self::publicFeeBps() / 100, 2, '.', ''), '0'), '.');
+
+        return ($pct === '' ? '0' : $pct) . '%';
+    }
 }

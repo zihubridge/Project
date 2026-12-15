@@ -275,6 +275,9 @@ html[data-theme="light"] .theme-icon-moon { display: none; }
         color: var(--color-ink);
     }
     .swap-select:hover { border-color: var(--color-line-3); }
+    /* Long names end with "…" instead of being cut mid-word; JS uses short labels on phones. */
+    .swap-select { min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; padding-right: 1.75rem; }
+    @media (max-width: 640px) { .swap-select { font-size: 13px; } }
     .swap-input {
         background: var(--color-well);
         border: 1px solid var(--color-line);

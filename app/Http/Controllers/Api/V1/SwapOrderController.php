@@ -107,7 +107,11 @@ class SwapOrderController extends Controller
             'destinationAsset',
             'steps',
             'histories',
-        ])->where('swap_uuid', $uuid)->firstOrFail();
+        ])->where('swap_uuid', $uuid)->first();
+
+        if (!$order) {
+            return response()->json(['status' => 0, 'message' => 'Exchange not found. Check the ID and try again.'], 404);
+        }
 
         if (
             !$order->isTerminal() &&

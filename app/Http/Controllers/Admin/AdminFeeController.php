@@ -74,6 +74,9 @@ class AdminFeeController extends Controller
             $newConfig->toArray()
         );
 
+        \Illuminate\Support\Facades\Cache::forget('platform-fee:public-bps');
+        \Illuminate\Support\Facades\Cache::store('pages')->flush(); // cached public pages show the fee
+
         return redirect()->route('admin.fees.index')->with('success', 'Platform fee schedule updated successfully. Effective immediately for new quotes.');
     }
 }

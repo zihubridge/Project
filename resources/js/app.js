@@ -77,6 +77,11 @@ function renderWalletBadge() {
     const providerNameEl = document.getElementById('walletConnectedProviderName');
     const addrDisplayEl = document.getElementById('walletConnectedAddressDisplay');
     const useConnectedRefundBtn = document.getElementById('useConnectedWalletForRefundBtn');
+    const shortEl = document.querySelector('[data-wallet-short]');
+    if (shortEl) {
+        const a = appState.wallet?.address || '';
+        shortEl.textContent = a ? `${a.slice(0, 4)}…${a.slice(-3)}` : 'Connect';
+    }
 
     if (appState.wallet && appState.wallet.address) {
         if (badgeText) {
@@ -87,7 +92,7 @@ function renderWalletBadge() {
         if (addrDisplayEl) addrDisplayEl.textContent = appState.wallet.address;
         if (useConnectedRefundBtn) useConnectedRefundBtn.classList.remove('hidden');
     } else {
-        if (badgeText) badgeText.textContent = 'Connect Wallet';
+        if (badgeText) badgeText.textContent = 'Connect wallet';
         if (connectedCard) connectedCard.classList.add('hidden');
         if (useConnectedRefundBtn) useConnectedRefundBtn.classList.add('hidden');
     }
@@ -110,18 +115,33 @@ function initLayoutAndWalletModal() {
     const disconnectBtn = document.getElementById('disconnectWalletBtn');
     const errorEl = document.getElementById('walletModalError');
 
+    const closeModal = () => {
+        if (!modal || modal.classList.contains('hidden')) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        if (openBtn) openBtn.focus();
+    };
+
     if (openBtn && modal) {
         openBtn.addEventListener('click', () => {
             if (errorEl) errorEl.classList.add('hidden');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            if (closeBtn) closeBtn.focus();
         });
     }
 
     if (closeBtn && modal) {
-        closeBtn.addEventListener('click', () => {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+        closeBtn.addEventListener('click', closeModal);
+    }
+
+    if (modal) {
+        // Click on the dark backdrop (outside the dialog card) closes it.
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
         });
     }
 
@@ -306,12 +326,19 @@ async function initSwapTerminal() {
         const presetSourceIndex = presetIndex(pairPreset.sourceNetwork);
         const presetDestIndex = presetIndex(pairPreset.destNetwork);
 
-        const defaultSourceIndex = presetSourceIndex !== -1
-            ? presetSourceIndex
-            : Math.max(0, appState.networks.findIndex((n) => n.slug === 'base'));
-        const defaultDestIndex = presetDestIndex !== -1
-            ? presetDestIndex
-            : Math.max(0, appState.networks.findIndex((n) => n.slug === 'stellar'));
+        // Homepage default: ETH (Ethereum) -> BTC (Bitcoin), a pair that is always routable.
+        // Falls back to the first network that has quotable coins.
+        const firstAvailable = (exclude = -1) => {
+            const i = appState.networks.findIndex((n, idx) => idx !== exclude && n.available !== false);
+            return i === -1 ? 0 : i;
+        };
+        const pickDefault = (slug, exclude = -1) => {
+            const i = appState.networks.findIndex((n) => n.slug === slug && n.available !== false);
+            return i !== -1 ? i : firstAvailable(exclude);
+        };
+        const defaultSourceIndex = presetSourceIndex !== -1 ? presetSourceIndex : pickDefault('eth');
+        const defaultDestIndex = presetDestIndex !== -1 ? presetDestIndex : pickDefault('btc', defaultSourceIndex);
+        const noPreset = presetSourceIndex === -1 && presetDestIndex === -1;
 
         populateNetworkSelect(sourceNetSelect, appState.networks, defaultSourceIndex !== -1 ? defaultSourceIndex : 0);
         populateNetworkSelect(
@@ -323,8 +350,8 @@ async function initSwapTerminal() {
         renderDynamicNetworksGrid(appState.networks);
         renderDynamicTokenDiscoveryTable();
 
-        await loadAssetsForSide('source', sourceNetSelect.value, null, presetSourceIndex !== -1 ? pairPreset.sourceSymbol : null);
-        await loadAssetsForSide('dest', destNetSelect.value, null, presetDestIndex !== -1 ? pairPreset.destSymbol : null);
+        await loadAssetsForSide('source', sourceNetSelect.value, null, presetSourceIndex !== -1 ? pairPreset.sourceSymbol : (noPreset ? 'ETH' : null));
+        await loadAssetsForSide('dest', destNetSelect.value, null, presetDestIndex !== -1 ? pairPreset.destSymbol : (noPreset ? 'BTC' : null));
 
         await requestLiveQuote();
     } catch (err) {
@@ -420,15 +447,31 @@ async function initSwapTerminal() {
     }
 }
 
+const isNarrowScreen = () => !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+
 function populateNetworkSelect(selectEl, networks, defaultIndex = 0) {
     selectEl.innerHTML = '';
+    const narrow = isNarrowScreen();
     networks.forEach((net, idx) => {
         const opt = document.createElement('option');
         opt.value = net.slug;
-        opt.textContent = `${net.display_name} (${net.active_assets_count || 0})`;
+        const count = net.available_assets_count ?? net.active_assets_count ?? 0;
+        // Coin count only on wider screens; on phones it cut the network name ("Base (22").
+        opt.textContent = net.available === false
+            ? `${net.display_name} (unavailable)`
+            : (narrow ? net.display_name : `${net.display_name} (${count})`);
+        opt.title = `${net.display_name}: ${count} coin${count === 1 ? '' : 's'}`;
         if (idx === defaultIndex) opt.selected = true;
         selectEl.appendChild(opt);
     });
+}
+
+function assetIsAvailable(asset) {
+    return !!asset && asset.available !== false;
+}
+
+function unavailableMessage(asset) {
+    return `${asset.symbol} on ${asset.network_name || asset.network_slug} is temporarily unavailable (a liquidity provider is down). Please pick another coin or try again later.`;
 }
 
 async function loadAssetsForSide(side, networkSlug, preferredAssetId = null, preferredSymbol = null) {
@@ -456,22 +499,31 @@ async function loadAssetsForSide(side, networkSlug, preferredAssetId = null, pre
     if (!defaultAssetId && preferredSymbol) {
         const wanted = String(preferredSymbol).toUpperCase();
         const matches = assets.filter((a) => (a.symbol || '').toUpperCase() === wanted);
-        const pick = matches.find((a) => !/deprecated/i.test(a.display_name || '')) || matches[0];
+        const pick = matches.find((a) => assetIsAvailable(a) && !/deprecated/i.test(a.display_name || ''))
+            || matches.find((a) => !/deprecated/i.test(a.display_name || ''))
+            || matches[0];
         if (pick) defaultAssetId = pick.id;
     }
     if (!defaultAssetId && assets.length) {
+        const usable = assets.filter(assetIsAvailable);
+        const pool = usable.length ? usable : assets;
         const preferred =
-            assets.find((a) => a.is_native) ||
-            assets.find((a) => ['USDC', 'USDT', 'WNEAR', 'ETH', 'SOL', 'BTC'].includes((a.symbol || '').toUpperCase())) ||
-            assets[0];
+            pool.find((a) => a.is_native) ||
+            pool.find((a) => ['USDC', 'USDT', 'WNEAR', 'ETH', 'SOL', 'BTC'].includes((a.symbol || '').toUpperCase())) ||
+            pool[0];
         defaultAssetId = preferred.id;
     }
 
     selectEl.innerHTML = '';
+    const narrow = isNarrowScreen();
     assets.forEach((asset) => {
         const opt = document.createElement('option');
         opt.value = String(asset.id);
-        opt.textContent = `${asset.symbol} — ${asset.display_name}`;
+        const label = narrow ? asset.symbol : `${asset.symbol} — ${asset.display_name}`;
+        // Unavailable coins stay visible (they come back when the provider is up) but cannot be picked.
+        opt.textContent = assetIsAvailable(asset) ? label : `${asset.symbol} (unavailable)`;
+        opt.title = `${asset.symbol} — ${asset.display_name}`;
+        if (!assetIsAvailable(asset) && asset.id !== defaultAssetId) opt.disabled = true;
         if (defaultAssetId && asset.id === defaultAssetId) {
             opt.selected = true;
         }
@@ -564,6 +616,16 @@ async function requestLiveQuote() {
         return;
     }
 
+    const blocked = [appState.selectedSourceAsset, appState.selectedDestAsset].find((a) => !assetIsAvailable(a));
+    if (blocked) {
+        appState.currentQuote = null;
+        if (outputInput) outputInput.value = '';
+        if (quoteCard) quoteCard.classList.add('hidden');
+        if (initiateBtn) initiateBtn.disabled = true;
+        showSwapError(unavailableMessage(blocked));
+        return;
+    }
+
     const amount = (amountInput?.value || '').trim();
     if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) {
         if (outputInput) outputInput.value = '';
@@ -574,6 +636,7 @@ async function requestLiveQuote() {
 
     if (outputInput) outputInput.value = '...';
     if (initiateBtn) initiateBtn.disabled = true;
+    const requestId = (appState.quoteRequestId = (appState.quoteRequestId || 0) + 1);
 
     try {
         const recipientAddr = document.getElementById('recipientAddressInput')?.value.trim() || null;
@@ -591,10 +654,16 @@ async function requestLiveQuote() {
             }),
         });
 
+        // A newer request (user kept typing) wins; ignore stale answers.
+        if (requestId !== appState.quoteRequestId) return;
+
         const quote = res.data;
         appState.currentQuote = quote;
 
-        if (outputInput) outputInput.value = quote.expected_amount_out;
+        if (outputInput) {
+            outputInput.value = formatAmount(quote.expected_amount_out);
+            outputInput.title = quote.expected_amount_out;
+        }
 
         const inUsdEl = document.getElementById('amountInUsdEstimate');
         const outUsdEl = document.getElementById('amountOutUsdEstimate');
@@ -605,17 +674,19 @@ async function requestLiveQuote() {
             quoteCard.classList.remove('hidden');
             document.getElementById('quoteProviderBadge').textContent = quote.provider.display_name;
             document.getElementById('quoteRateText').textContent =
-                `1 ${quote.source_asset.symbol} = ${quote.exchange_rate} ${quote.destination_asset.symbol}`;
-            document.getElementById('quoteMinOutText').textContent =
-                `${quote.min_amount_out} ${quote.destination_asset.symbol}`;
+                `1 ${quote.source_asset.symbol} = ${formatAmount(quote.exchange_rate)} ${quote.destination_asset.symbol}`;
+            const minEl = document.getElementById('quoteMinOutText');
+            minEl.textContent = `${formatAmount(quote.min_amount_out)} ${quote.destination_asset.symbol}`;
+            minEl.title = `${quote.min_amount_out} ${quote.destination_asset.symbol}`;
             document.getElementById('quoteFeeText').textContent =
-                `${(quote.platform_fee_bps / 100).toFixed(2)}%`;
+                `${Number((quote.platform_fee_bps / 100).toFixed(2))}%`;
             document.getElementById('quoteEtaText').textContent =
                 `~${quote.estimated_duration_seconds || 30}s`;
         }
 
         if (initiateBtn) initiateBtn.disabled = false;
     } catch (err) {
+        if (requestId !== appState.quoteRequestId) return;
         appState.currentQuote = null;
         if (outputInput) outputInput.value = '';
         if (quoteCard) quoteCard.classList.add('hidden');
@@ -633,6 +704,27 @@ async function requestLiveQuote() {
 
         showSwapError(msg);
     }
+}
+
+// Same address + network is validated once; parallel callers (blur + click) share one request.
+const addressCheckCache = new Map();
+
+function checkAddress(payload) {
+    const key = `${payload.network_slug}|${payload.asset_id || ''}|${payload.address}`;
+    const cached = addressCheckCache.get(key);
+    // Re-check after 30s (e.g. user added a Stellar trustline meanwhile).
+    if (cached && Date.now() - cached.at > 30000) addressCheckCache.delete(key);
+    if (!addressCheckCache.has(key)) {
+        const p = fetchJson('/api/v1/addresses/validate', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+        }).catch((err) => {
+            addressCheckCache.delete(key); // network errors can be retried
+            throw err;
+        });
+        addressCheckCache.set(key, { p, at: Date.now() });
+    }
+    return addressCheckCache.get(key).p;
 }
 
 async function validateAddressField(type) {
@@ -656,10 +748,7 @@ async function validateAddressField(type) {
             payload.asset_id = asset.id;
         }
 
-        const res = await fetchJson('/api/v1/addresses/validate', {
-            method: 'POST',
-            body: JSON.stringify(payload),
-        });
+        const res = await checkAddress(payload);
 
         if (badgeEl) {
             const cleanMsg = res.message ? res.message.replace(/^[✗✕✖xX✓✔]\s*/, '').trim() : '';
@@ -700,20 +789,25 @@ async function handleInitiateSwap() {
     const recipientMemo = document.getElementById('recipientMemoInput')?.value.trim() || '';
     const refundAddress = document.getElementById('refundAddressInput')?.value.trim() || '';
 
+    // Check fields top to bottom: recipient first, then refund.
     if (!recipientAddress) {
-        showSwapError('Please enter your destination recipient wallet address.');
-        return;
-    }
-
-    if (!refundAddress) {
-        showSwapError('Please enter your origin refund wallet address for automatic refund protection.');
+        showSwapError('Please enter the address where you want to receive your coins.');
+        document.getElementById('recipientAddressInput')?.focus();
         return;
     }
 
     const recipientOk = await validateAddressField('recipient');
     if (!recipientOk) {
         const badge = document.getElementById('recipientValidationBadge');
-        showSwapError(badge?.textContent ? badge.textContent.trim() : 'Destination recipient wallet lacks required trustline.');
+        const net = appState.selectedDestAsset?.network_name || 'destination';
+        showSwapError(badge?.textContent ? `Recipient address: ${badge.textContent.trim()}` : `Recipient address is not a valid ${net} address.`);
+        document.getElementById('recipientAddressInput')?.focus();
+        return;
+    }
+
+    if (!refundAddress) {
+        showSwapError('Please enter your refund address on the source chain (used only if the swap cannot be completed).');
+        document.getElementById('refundAddressInput')?.focus();
         return;
     }
 
@@ -1208,10 +1302,39 @@ async function initSwapHistoryPage() {
         }
     }
 
+    const msgEl = document.getElementById('historySearchMessage');
+    const setMsg = (text) => {
+        if (!msgEl) return;
+        msgEl.textContent = text || '';
+        msgEl.classList.toggle('hidden', !text);
+    };
+
     if (searchForm) {
-        searchForm.addEventListener('submit', (e) => {
+        searchInput?.addEventListener('input', () => setMsg(''));
+        searchForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            loadHistory(searchInput?.value.trim() || '');
+            const q = (searchInput?.value || '').trim();
+            setMsg('');
+
+            if (!q) {
+                loadHistory('');
+                return;
+            }
+
+            // Exchange ID -> open its status page (or say it was not found).
+            if (UUID_RE.test(q.replace(/^.*\/swap\//, ''))) {
+                const error = await trackExchangeId(q);
+                if (error) setMsg(error);
+                return;
+            }
+
+            // Anything else must look like a wallet address.
+            if (!/^[A-Za-z0-9:._-]{20,128}$/.test(q)) {
+                setMsg('That is not a valid exchange ID or wallet address. Paste the full exchange ID from your order page, or a full wallet address.');
+                return;
+            }
+
+            loadHistory(q);
         });
     }
 
@@ -1222,21 +1345,105 @@ async function initSwapHistoryPage() {
    5. Shared Helpers
    ========================================================================== */
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Looks up an exchange ID. Returns null if found (and navigates), or an error message. */
+async function trackExchangeId(rawId) {
+    const id = String(rawId || '').trim().replace(/^.*\/swap\//, '').replace(/[?#].*$/, '');
+    if (!id) return 'Please enter your exchange ID.';
+    if (!UUID_RE.test(id)) return 'Exchange not found. An exchange ID looks like 1b4e28ba-2fa1-11d2-883f-0016d3cca427.';
+    try {
+        await fetchJson(`/api/v1/swaps/${encodeURIComponent(id)}?refresh=0`);
+    } catch (err) {
+        return /not found|404/i.test(err.message || '') ? 'Exchange not found. Check the ID and try again.' : (err.message || 'Could not look up this exchange.');
+    }
+    window.location.href = `/swap/${encodeURIComponent(id)}`;
+    return null;
+}
+
+function showFieldMessage(form, text) {
+    let el = form.parentElement?.querySelector('[data-form-message]');
+    if (!el) {
+        el = document.createElement('p');
+        el.setAttribute('data-form-message', '');
+        el.setAttribute('role', 'alert');
+        el.className = 'mt-2 text-xs text-rose-400 w-full';
+        form.insertAdjacentElement('afterend', el);
+    }
+    el.textContent = text || '';
+    el.classList.toggle('hidden', !text);
+}
+
 function initQuickTrackForm() {
     const form = document.getElementById('quickTrackSwapForm');
     const input = document.getElementById('quickTrackSwapInput');
     if (form && input) {
-        form.addEventListener('submit', (e) => {
+        input.addEventListener('input', () => showFieldMessage(form, ''));
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const uuid = input.value.trim();
-            if (uuid) {
-                window.location.href = `/swap/${encodeURIComponent(uuid)}`;
-            }
+            const btn = form.querySelector('button[type="submit"]');
+            if (btn) btn.disabled = true;
+            const error = await trackExchangeId(input.value);
+            if (btn) btn.disabled = false;
+            showFieldMessage(form, error);
+            if (error) input.focus();
         });
     }
 }
 
+// Address fields: "Paste" while the field is empty, "Copy" once it has a value.
+function initPasteCopyButtons() {
+    const pasteIcon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5" width="13" height="15.5" rx="3" fill="currentColor" fill-opacity=".14"/><path d="M9 5V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V5M9 12h6M9 15.5h4"/></svg>';
+    const copyIcon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="3" fill="currentColor" fill-opacity=".14"/><path d="M15.5 8.5V7a2.5 2.5 0 0 0-2.5-2.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/></svg>';
+    const canRead = !!(navigator.clipboard && navigator.clipboard.readText);
+
+    document.querySelectorAll('[data-paste-copy-target]').forEach((btn) => {
+        const input = document.querySelector(btn.getAttribute('data-paste-copy-target'));
+        if (!input) return;
+
+        const render = () => {
+            const empty = !input.value.trim();
+            if (empty && !canRead) {
+                btn.classList.add('hidden');
+                return;
+            }
+            btn.classList.remove('hidden');
+            btn.dataset.mode = empty ? 'paste' : 'copy';
+            btn.title = empty ? 'Paste address' : 'Copy address';
+            btn.innerHTML = `${empty ? pasteIcon : copyIcon}<span>${empty ? 'Paste' : 'Copy'}</span>`;
+        };
+
+        btn.addEventListener('click', async () => {
+            try {
+                if (btn.dataset.mode === 'paste') {
+                    const text = (await navigator.clipboard.readText()).trim();
+                    if (!text) return;
+                    input.value = text;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new Event('blur'));
+                    render();
+                    return;
+                }
+                await navigator.clipboard.writeText(input.value.trim());
+                btn.innerHTML = '<span class="text-emerald-400 font-medium inline-flex items-center gap-1"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Copied</span></span>';
+                setTimeout(render, 1500);
+            } catch {
+                // Clipboard permission denied: user can still type or long-press paste.
+            }
+        });
+
+        input.addEventListener('input', render);
+        input.addEventListener('change', render);
+        render();
+        // Wallet auto-fill sets .value without events.
+        setInterval(() => {
+            if ((btn.dataset.mode === 'paste') === !!input.value.trim()) render();
+        }, 1000);
+    });
+}
+
 function initCopyButtons() {
+    initPasteCopyButtons();
     document.querySelectorAll('[data-copy-target]').forEach((btn) => {
         btn.addEventListener('click', async () => {
             const selector = btn.getAttribute('data-copy-target');
@@ -1263,6 +1470,23 @@ function initCopyButtons() {
             }
         });
     });
+}
+
+/**
+ * Short display amount: up to 8 significant digits, max 8 decimals, no trailing zeros.
+ * 0.499879342930883602 -> 0.49987934, 1234.56789123 -> 1234.5679. Full value stays in the API/title.
+ */
+function formatAmount(value, sig = 8) {
+    const str = String(value ?? '').trim();
+    const n = Number(str);
+    if (!str || !Number.isFinite(n)) return str;
+    if (n === 0) return '0';
+    const abs = Math.abs(n);
+    const intDigits = abs >= 1 ? Math.floor(Math.log10(abs)) + 1 : 0;
+    let decimals = abs >= 1 ? Math.max(0, sig - intDigits) : sig - 1 - Math.floor(Math.log10(abs));
+    decimals = Math.min(decimals, abs >= 1 ? 8 : 12);
+    const fixed = n.toFixed(decimals);
+    return fixed.includes('.') ? fixed.replace(/\.?0+$/, '') : fixed;
 }
 
 async function fetchJson(url, options = {}) {

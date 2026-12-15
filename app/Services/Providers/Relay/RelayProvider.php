@@ -393,14 +393,35 @@ class RelayProvider implements SwapExecutionProviderInterface
     private function appFeePayload(): array
     {
         $bps = $this->appFeeBps();
-        $recipient = trim((string) config('services.relay.fee_recipient'));
+        $recipient = $this->feeRecipient();
 
         return $bps > 0 ? ['appFees' => [['recipient' => $recipient, 'fee' => (string) $bps]]] : [];
     }
 
-    private function appFeeBps(): int
+    /** RELAY_FEE_RECIPIENT, else the admin fee recipient when it is an EVM address. */
+    private function feeRecipient(): string
     {
         $recipient = trim((string) config('services.relay.fee_recipient'));
+        if ($recipient !== '') {
+            return $recipient;
+        }
+
+        try {
+            $db = \App\Models\PlatformFeeConfiguration::getActive();
+            $dbRecipient = trim((string) ($db?->fee_recipient ?? ''));
+            if (preg_match('/^0x[a-fA-F0-9]{40}$/', $dbRecipient)) {
+                return $dbRecipient;
+            }
+        } catch (\Throwable) {
+            //
+        }
+
+        return '';
+    }
+
+    private function appFeeBps(): int
+    {
+        $recipient = $this->feeRecipient();
         if (!preg_match('/^0x[a-fA-F0-9]{40}$/', $recipient)) {
             return 0;
         }

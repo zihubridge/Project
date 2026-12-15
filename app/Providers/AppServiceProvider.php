@@ -25,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
             return new NearIntentsProvider($app->make(NearIntentsHttpClient::class));
         });
 
+        // One availability lookup per request.
+        $this->app->scoped(\App\Services\Swap\AssetAvailability::class);
+
         $this->app->singleton(SwapProviderRegistry::class, function ($app) {
             $registry = new SwapProviderRegistry();
             $registry->register($app->make(NearIntentsProvider::class));
@@ -55,6 +58,11 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('swap-orders', function (Request $request) {
             return Limit::perMinute(30)->by($request->ip());
+        });
+
+        // Public web pages that are not served from the page cache.
+        RateLimiter::for('web-pages', function (Request $request) {
+            return Limit::perMinute((int) config('cache.web_pages_per_minute', 120))->by($request->ip());
         });
 
         RateLimiter::for('contact-form', function (Request $request) {

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\SwapOrder;
 use App\Services\Swap\SwapPairCatalog;
+use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class SwapPageController extends Controller
@@ -28,6 +30,7 @@ class SwapPageController extends Controller
             'featuredPairs' => $pairs->featured(),
             'pair' => $data,
             'pairIsLive' => $pairs->isLive($data),
+            'pairIsAvailable' => $pairs->isAvailable($data),
             'relatedPairs' => $pairs->related($data),
         ]);
     }
@@ -49,8 +52,13 @@ class SwapPageController extends Controller
             ->get();
     }
 
-    public function show(string $uuid): View
+    public function show(string $uuid): View|Response
     {
+        // Unknown or malformed exchange ID: branded "Exchange not found" page (404).
+        if (!Str::isUuid($uuid)) {
+            return response()->view('errors.swap-not-found', ['uuid' => $uuid], 404);
+        }
+
         $order = SwapOrder::with([
             'provider',
             'sourceNetwork',
@@ -59,7 +67,11 @@ class SwapPageController extends Controller
             'destinationAsset',
             'steps',
             'histories',
-        ])->where('swap_uuid', $uuid)->firstOrFail();
+        ])->where('swap_uuid', $uuid)->first();
+
+        if (!$order) {
+            return response()->view('errors.swap-not-found', ['uuid' => $uuid], 404);
+        }
 
         return view('pages.swap-status', [
             'order' => $order,

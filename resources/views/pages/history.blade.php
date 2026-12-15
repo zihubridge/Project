@@ -10,10 +10,10 @@
 <div>
                 <div class="eyebrow mb-3">Ledger & Activity</div>
                 <h1 class="text-[36px] sm:text-5xl leading-[1.05] text-white">
-                    Swap Explorer & History
+                    Track &amp; history
                 </h1>
                 <p class="mt-4 text-base text-band-ink-2 max-w-2xl">
-                    Query public settlement records across supported chains or review orders initiated in this browser session.
+                    Paste your exchange ID to open its status page, or search a wallet address to list its swaps. Swaps made in this browser are shown below.
                 </p>
             </div>
         </div>
@@ -24,19 +24,22 @@
 <main class="min-h-screen text-ink antialiased py-10 md:py-14 px-4 sm:px-6 lg:px-8" id="swapHistoryPage">
     <div class="max-w-6xl mx-auto space-y-8">
         
-        <!-- Filter -->
-        <div class="card p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div class="px-2 text-sm text-ink-3">Search by wallet or recipient address</div>
+        <!-- Track by exchange ID, or list swaps by wallet address -->
+        <div class="card p-3">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <label for="walletHistorySearchInput" class="px-2 text-sm text-ink-3">Track by exchange ID, or search by wallet / recipient address</label>
 
-            <form id="walletHistorySearchForm" class="flex gap-2 w-full md:w-auto shrink-0">
-                <input id="walletHistorySearchInput" type="text"
-                    placeholder="Filter by wallet or recipient address..."
-                    class="swap-input w-full md:w-96 px-3.5 py-2.5 text-sm font-mono placeholder:font-sans placeholder-ink-5" />
-                <button type="submit"
-                    class="btn btn-primary px-5 text-sm shrink-0">
-                    Search
-                </button>
-            </form>
+                <form id="walletHistorySearchForm" class="flex gap-2 w-full md:w-auto shrink-0" novalidate>
+                    <input id="walletHistorySearchInput" type="text" autocomplete="off" spellcheck="false"
+                        placeholder="Exchange ID or wallet address"
+                        class="swap-input w-full md:w-96 px-3.5 py-2.5 text-sm font-mono placeholder:font-sans placeholder-ink-5" />
+                    <button type="submit"
+                        class="btn btn-primary px-5 text-sm shrink-0">
+                        Search
+                    </button>
+                </form>
+            </div>
+            <p id="historySearchMessage" role="alert" class="hidden px-2 pt-2 text-xs text-rose-400"></p>
         </div>
 
         <!-- Table Container -->

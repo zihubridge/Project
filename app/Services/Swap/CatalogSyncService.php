@@ -41,7 +41,9 @@ class CatalogSyncService
         foreach ($this->registry->all() as $slug => $providerService) {
             try {
                 $stats = $this->syncProvider($providerService);
+                \App\Services\Providers\ProviderHealth::record($slug);
             } catch (\Throwable $e) {
+                \App\Services\Providers\ProviderHealth::record($slug, $e);
                 $failed[$slug] = $e->getMessage();
                 Log::warning("Catalog sync failed for provider {$slug}", ['error' => $e->getMessage()]);
                 continue;

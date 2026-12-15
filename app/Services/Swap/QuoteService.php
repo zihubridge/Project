@@ -6,6 +6,7 @@ use App\Models\CryptoAsset;
 use App\Models\ProviderSupportedAsset;
 use App\Models\SwapQuote;
 use App\Services\Providers\DTOs\QuoteRequestData;
+use App\Services\Providers\ProviderHealth;
 use App\Services\Providers\SwapProviderRegistry;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -73,6 +74,19 @@ class QuoteService
         $amountBaseUnits = AmountNormalizer::toBaseUnits($amountInHuman, $sourceAsset->decimals);
         $directFailureReason = null;
 
+        // A coin whose only provider is down (e.g. NEAR Intents outage) cannot be quoted right now.
+        $availability = app(AssetAvailability::class);
+        foreach ([$sourceAsset, $destAsset] as $asset) {
+            if (!$availability->isAvailable((int) $asset->id)) {
+                throw new RuntimeException(
+                    "{$asset->symbol} on {$asset->network->display_name} is temporarily unavailable. Please pick another coin or try again later."
+                );
+            }
+        }
+
+        // Clear message for amounts far below / above what solvers accept.
+        $this->assertAmountWithinLimits($amountInHuman, $sourceAsset, false);
+
         $defaultSlug = $this->registry->getDefault()->getProviderSlug();
         [$sourceMapping, $destMapping] = $this->providerMappings($defaultSlug, $sourceAsset->id, $destAsset->id);
 
@@ -84,6 +98,11 @@ class QuoteService
         $trustlineError = null;
 
         foreach ($this->registry->all() as $slug => $providerService) {
+            if (ProviderHealth::isDown($slug)) {
+                $directErrors[] = "{$slug}: provider temporarily down";
+                continue;
+            }
+
             [$src, $dst] = $slug === $defaultSlug
                 ? [$sourceMapping, $destMapping]
                 : $this->providerMappings($slug, $sourceAsset->id, $destAsset->id);
@@ -109,7 +128,9 @@ class QuoteService
 
             try {
                 $normalizedQuote = $providerService->requestQuote($quoteRequest);
+                ProviderHealth::record($slug);
             } catch (\Throwable $e) {
+                ProviderHealth::record($slug, $e);
                 $msg = $e->getMessage();
                 if (stripos($msg, 'trustline') !== false) {
                     $trustlineError ??= $e;
@@ -178,6 +199,9 @@ class QuoteService
         // Priority 2: Destination Blockchain Multi-Hop Fallback
         // ---------------------------------------------------------------------
         try {
+            if (ProviderHealth::isDown($defaultSlug)) {
+                throw new RuntimeException('Default provider is down; skipping multi-hop fallback.');
+            }
             $fallback = $this->multiHopService->discoverBestFallbackRoute(
                 sourceAsset: $sourceAsset,
                 destAsset: $destAsset,
@@ -238,11 +262,77 @@ class QuoteService
         ]);
         \Illuminate\Support\Facades\Log::warning("No route {$sourceAsset->symbol} -> {$destAsset->symbol}", $reasons);
 
+        // Amount-related provider errors (min / max) get a specific message.
+        $minMessage = $this->minAmountMessageFromErrors($directErrors, $sourceAsset);
+        if ($minMessage !== null) {
+            throw new RuntimeException($minMessage);
+        }
+        $this->assertAmountWithinLimits($amountInHuman, $sourceAsset, true);
+
         // Details stay in the log; users get a clean message.
         throw new RuntimeException(
             "No route is available right now to swap {$sourceAsset->symbol} ({$sourceAsset->network->display_name}) "
             . "into {$destAsset->symbol} ({$destAsset->network->display_name}). Try a different amount or pair, or try again later."
         );
+    }
+
+    /**
+     * Throws a clear "too small / too large" message based on the catalog USD price.
+     * $afterNoRoute: also apply the soft upper check (only once no provider could quote it).
+     */
+    private function assertAmountWithinLimits(string $amountInHuman, CryptoAsset $asset, bool $afterNoRoute): void
+    {
+        $price = $asset->current_price_usd;
+        if ($price === null || !is_numeric($price) || (float) $price <= 0 || !is_numeric($amountInHuman)) {
+            return;
+        }
+
+        $usd = (float) $amountInHuman * (float) $price;
+        $minUsd = (float) config('services.swap.min_amount_usd', 1);
+        $maxUsd = (float) config('services.swap.max_amount_usd', 250000);
+        $net = $asset->network?->display_name ?? '';
+
+        if ($minUsd > 0 && $usd < $minUsd) {
+            $min = AmountNormalizer::roundForDisplay((string) ($minUsd / (float) $price), true);
+            throw new InvalidArgumentException(
+                "Amount is too small. The minimum is about {$min} {$asset->symbol} ({$net}), around \$" . rtrim(rtrim(number_format($minUsd, 2, '.', ''), '0'), '.') . '.'
+            );
+        }
+
+        if ($maxUsd > 0 && $usd > $maxUsd && $afterNoRoute) {
+            $max = AmountNormalizer::roundForDisplay((string) ($maxUsd / (float) $price), false);
+            throw new RuntimeException(
+                "Amount is too large for the liquidity available right now. Try up to about {$max} {$asset->symbol} ({$net}), around \$" . number_format($maxUsd, 0, '.', ',') . ', or split it into smaller swaps.'
+            );
+        }
+    }
+
+    /** Turns provider "amount too low" errors into a message with the minimum amount. */
+    private function minAmountMessageFromErrors(array $errors, CryptoAsset $asset): ?string
+    {
+        foreach ($errors as $error) {
+            if (preg_match('/try at least\s+(\d+)/i', $error, $m)) {
+                $min = AmountNormalizer::roundForDisplay(AmountNormalizer::toHumanUnits($m[1], $asset->decimals), true);
+
+                return "Amount is too small for this route. The minimum is about {$min} {$asset->symbol}.";
+            }
+        }
+
+        foreach ($errors as $error) {
+            if (preg_match('/amount (is )?too (low|small)|AMOUNT_TOO_LOW|below (the )?minimum|does not cover fees|cover (the )?fees/i', $error)) {
+                $price = $asset->current_price_usd;
+                $minUsd = max(1.0, (float) config('services.swap.min_amount_usd', 1)) * 5;
+                if ($price !== null && is_numeric($price) && (float) $price > 0) {
+                    $min = AmountNormalizer::roundForDisplay((string) ($minUsd / (float) $price), true);
+
+                    return "Amount is too small to cover network fees on this route. Try at least about {$min} {$asset->symbol}.";
+                }
+
+                return 'Amount is too small to cover network fees on this route. Try a larger amount.';
+            }
+        }
+
+        return null;
     }
 
     /**

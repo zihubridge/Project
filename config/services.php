@@ -43,6 +43,11 @@ return [
     'swap' => [
         'default_provider' => env('SWAP_DEFAULT_PROVIDER', 'near_intents'),
         'quote_ttl_minutes' => (int) env('NEAR_INTENTS_QUOTE_TTL_MINUTES', 15),
+        // Rough USD limits per swap, used for clear "amount too small / too large" messages.
+        'min_amount_usd' => (float) env('SWAP_MIN_AMOUNT_USD', 1),
+        'max_amount_usd' => (float) env('SWAP_MAX_AMOUNT_USD', 250000),
+        // How long a provider that returned 5xx / timed out is skipped.
+        'provider_down_seconds' => (int) env('SWAP_PROVIDER_DOWN_SECONDS', 180),
     ],
 
     'near_intents' => [
