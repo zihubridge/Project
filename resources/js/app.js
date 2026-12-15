@@ -681,7 +681,7 @@ async function requestLiveQuote() {
             document.getElementById('quoteFeeText').textContent =
                 `${Number((quote.platform_fee_bps / 100).toFixed(2))}%`;
             document.getElementById('quoteEtaText').textContent =
-                `~${quote.estimated_duration_seconds || 30}s`;
+                formatEta(quote.estimated_duration_seconds || 30);
         }
 
         if (initiateBtn) initiateBtn.disabled = false;
@@ -1362,13 +1362,15 @@ async function trackExchangeId(rawId) {
 }
 
 function showFieldMessage(form, text) {
-    let el = form.parentElement?.querySelector('[data-form-message]');
+    let el = form.querySelector('[data-form-message]');
     if (!el) {
+        // Positioned under the form so the input keeps its width when an error shows.
+        form.classList.add('relative');
         el = document.createElement('p');
         el.setAttribute('data-form-message', '');
         el.setAttribute('role', 'alert');
-        el.className = 'mt-2 text-xs text-rose-400 w-full';
-        form.insertAdjacentElement('afterend', el);
+        el.className = 'absolute left-0 right-0 top-full mt-1 text-xs text-rose-400 leading-snug';
+        form.appendChild(el);
     }
     el.textContent = text || '';
     el.classList.toggle('hidden', !text);
@@ -1487,6 +1489,14 @@ function formatAmount(value, sig = 8) {
     decimals = Math.min(decimals, abs >= 1 ? 8 : 12);
     const fixed = n.toFixed(decimals);
     return fixed.includes('.') ? fixed.replace(/\.?0+$/, '') : fixed;
+}
+
+/** 45 -> "~45s", 487 -> "~8 min", 5400 -> "~1.5 h" */
+function formatEta(seconds) {
+    const s = Math.max(1, Math.round(Number(seconds) || 0));
+    if (s < 60) return `~${s}s`;
+    if (s < 3600) return `~${Math.round(s / 60)} min`;
+    return `~${Number((s / 3600).toFixed(1))} h`;
 }
 
 async function fetchJson(url, options = {}) {
