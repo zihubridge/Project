@@ -56,7 +56,7 @@
                     <li>{{ $pair['memo_note'] }}</li>
                 @endif
                 <li>If the swap cannot be filled at your minimum, your {{ $f['ticker'] }} is refunded automatically to your refund address.</li>
-                <li>Quotes depend on live solver liquidity. If no quote shows, try a different amount or come back a bit later.</li>
+                <li>Quotes depend on live protocol liquidity. If no quote shows, try a different amount or come back a bit later.</li>
             </ul>
         </div>
 

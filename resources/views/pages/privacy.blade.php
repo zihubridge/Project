@@ -42,7 +42,7 @@
             <section class="pt-8 border-t border-line">
                 <h2 class="text-lg md:text-xl font-heading font-semibold text-ink mb-2">3. Utilization of Data</h2>
                 <ul class="list-disc list-inside space-y-2 text-ink-2">
-                    <li>To lock and fulfill cross-chain swap intents through integrated solver networks (such as NEAR Intents).</li>
+                    <li>To lock and fulfill cross-chain swap intents through integrated cross-chain protocols (such as NEAR Intents and Relay).</li>
                     <li>To provide real-time transaction tracking, status monitoring, and automated refund routing.</li>
                     <li>To enforce strict rate limits and assist with user support inquiries.</li>
                 </ul>
@@ -51,7 +51,7 @@
             <section class="pt-8 border-t border-line">
                 <h2 class="text-lg md:text-xl font-heading font-semibold text-ink mb-2">4. Third-Party Routing & Settlement</h2>
                 <p>
-                    We do not monetize or sell user data. Relevant public blockchain addresses and swap parameters are broadcast strictly to authorized decentralized solver networks and public RPC providers required to validate deposits and finalize delivery on destination chains.
+                    We do not monetize or sell user data. Relevant public blockchain addresses and swap parameters are broadcast strictly to the cross-chain protocols that execute the swap and public RPC providers required to validate deposits and finalize delivery on destination chains.
                 </p>
             </section>
 

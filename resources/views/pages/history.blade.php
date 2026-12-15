@@ -70,7 +70,7 @@
         <!-- Footnote / Transparency info -->
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center text-xs text-ink-4 pt-2">
             <p>Recent swaps are locally indexed in your browser storage. Enter any destination address to verify on-chain records.</p>
-            <p class="mt-1 sm:mt-0 tabular-nums text-[11px]">NEAR Intents Solver Protocol</p>
+            <p class="mt-1 sm:mt-0 tabular-nums text-[11px]">Liquidity from NEAR Intents, Relay and more</p>
         </div>
 
     </div>

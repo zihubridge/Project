@@ -1,7 +1,7 @@
 @extends('layout.master')
 
 @section('title', 'About ZihuBridge: Non-Custodial Cross-Chain Swap Platform')
-@section('description', 'How ZihuBridge works: a non-custodial cross-chain crypto swap built on NEAR Intents. No accounts, no custody, coins settle straight to your own wallet.')
+@section('description', 'How ZihuBridge works: a non-custodial cross-chain crypto swap that routes through NEAR Intents, Relay and other protocols. No accounts, no custody, coins settle straight to your own wallet.')
 
 @section('hero')
     <section class="pt-6 pb-14 sm:pt-10 sm:pb-20">
@@ -12,7 +12,7 @@
                 About ZihuBridge
             </h1>
             <p class="mt-4 text-lg md:text-xl text-band-ink-2 leading-relaxed max-w-2xl">
-                Non-custodial cross-chain architecture designed to eliminate multi-step bridging workflows through direct solver intent execution.
+                Non-custodial cross-chain architecture designed to eliminate multi-step bridging workflows by routing each swap through multiple cross-chain protocols.
             </p>
         </div>
     </section>
@@ -54,7 +54,7 @@
                     ZihuBridge replaces fragmented multi-step routing with non-custodial intent settlement. Users simply specify their deposit asset, desired destination token, and recipient address.
                 </p>
                 <p class="text-[15px] md:text-base text-ink-2 leading-relaxed mt-3">
-                    Competitive market solvers take on the routing complexity and cross-chain execution risk, fulfilling the exact required output before settlement is finalized. You never surrender custody of your private keys or trust intermediary custodial pools.
+                    The cross-chain protocols we route through (NEAR Intents, Relay and more) take on the routing complexity and cross-chain execution risk, fulfilling the exact required output before settlement is finalized. You never surrender custody of your private keys or trust intermediary custodial pools.
                 </p>
             </div>
 
@@ -65,7 +65,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="bg-surface border border-line rounded-2xl p-5">
                         <h3 class="text-sm font-heading font-semibold text-ink mb-1.5">Guaranteed Minimums</h3>
-                        <p class="text-xs text-ink-2 leading-relaxed">Quotes include a binding minimum output floor. If solver execution does not meet this requirement, the swap is halted and refunded.</p>
+                        <p class="text-xs text-ink-2 leading-relaxed">Quotes include a binding minimum output floor. If execution does not meet this requirement, the swap is halted and refunded.</p>
                     </div>
                     <div class="bg-surface border border-line rounded-2xl p-5">
                         <h3 class="text-sm font-heading font-semibold text-ink mb-1.5">Self-Custodial Security</h3>
@@ -87,7 +87,7 @@
                     Execution Lifecycle
                 </h2>
                 <p class="text-[15px] md:text-base text-ink-2 leading-relaxed">
-                    Once an intent quote is locked, a dedicated one-time deposit address is generated with a time-limited quote window. Upon detecting your confirmed deposit, the solver network executes the conversion and dispatches the final settlement directly to your destination wallet.
+                    Once an intent quote is locked, a dedicated one-time deposit address is generated with a time-limited quote window. Upon detecting your confirmed deposit, the selected protocol executes the conversion and dispatches the final settlement directly to your destination wallet.
                 </p>
             </div>
 

@@ -33,7 +33,7 @@
             <section class="pt-8 border-t border-line">
                 <h2 class="text-lg md:text-xl font-heading font-semibold text-ink mb-2">2. Nature of the Protocol</h2>
                 <p>
-                    ZihuBridge is a non-custodial decentralized interface coordinating cross-chain token swaps via intent solvers. ZihuBridge does not custody, escrow, or take control of digital assets at any stage of execution. Users interact directly with smart contracts and decentralized solver networks.
+                    ZihuBridge is a non-custodial decentralized interface coordinating cross-chain token swaps through third-party protocols such as NEAR Intents and Relay. ZihuBridge does not custody, escrow, or take control of digital assets at any stage of execution. Users interact directly with smart contracts and these protocols.
                 </p>
             </section>
 
@@ -63,7 +63,7 @@
             <section class="pt-8 border-t border-line">
                 <h2 class="text-lg md:text-xl font-heading font-semibold text-ink mb-2">5. Protocol Fees & Slippage Floors</h2>
                 <p>
-                    Swap quotes display all applicable protocol and solver fees transparently prior to order generation. All quotes incorporate a deterministic minimum output floor (<code class="font-mono text-xs text-ink">min_amount_out</code>). If competitive routing cannot meet this floor, execution will cease and the deposit will be returned to the origin refund address.
+                    Swap quotes display all applicable protocol fees transparently prior to order generation. All quotes incorporate a deterministic minimum output floor (<code class="font-mono text-xs text-ink">min_amount_out</code>). If competitive routing cannot meet this floor, execution will cease and the deposit will be returned to the origin refund address.
                 </p>
             </section>
 

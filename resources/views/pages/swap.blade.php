@@ -12,10 +12,10 @@
 
     $homeFaqs = [
         ['Do I need an account?', 'No. Pick your pair, paste your address and send the deposit. There is no sign-up and no KYC on our side.'],
-        ['Does ZihuBridge hold my funds?', 'No. Each exchange uses a one-time deposit address from the NEAR Intents network, and solvers deliver directly to your wallet.'],
-        ['What if the price moves?', 'Every quote locks a guaranteed minimum based on your slippage. If a solver cannot meet it, the order is not filled and your deposit is refunded.'],
+        ['Does ZihuBridge hold my funds?', 'No. Each exchange uses a one-time deposit address from the protocol that fills it (NEAR Intents, Relay and more), and the output is delivered directly to your wallet.'],
+        ['What if the price moves?', 'Every quote locks a guaranteed minimum based on your slippage. If no protocol can meet it, the order is not filled and your deposit is refunded.'],
         ['How long does an exchange take?', 'Most finish in a few minutes. It depends on confirmation times of the networks involved. The widget shows an estimate with each quote.'],
-        ['What are the fees?', 'A ' . $platformFeeLabel . ' platform fee plus solver fees, all included in the quote you see. Network gas on the sending side is paid from your wallet.'],
+        ['What are the fees?', 'A ' . $platformFeeLabel . ' platform fee plus protocol fees, all included in the quote you see. Network gas on the sending side is paid from your wallet.'],
         ['How do I track my exchange?', 'Paste the exchange ID from your order page into the tracker above, or open Track & history.'],
     ];
     // One list feeds both the visible FAQ and the FAQPage schema.
@@ -250,12 +250,12 @@
 
                 <div id="swapErrorBanner" class="hidden mt-4 p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-sm text-rose-200"></div>
 
-                <div class="mt-5 flex flex-col-reverse sm:flex-row gap-2.5">
-                    <button id="refreshQuoteBtn" type="button" class="btn btn-soft h-14 px-6 text-sm sm:w-48">
+                <div class="mt-5 flex flex-col-reverse sm:flex-row sm:items-center gap-2.5">
+                    <button id="refreshQuoteBtn" type="button" class="btn btn-soft h-11 sm:h-13 w-full sm:w-44 shrink-0 px-6 text-sm">
                         Refresh quote
                     </button>
                     <button id="initiateSwapBtn" type="button" disabled
-                        class="btn btn-primary h-14 flex-1 text-base disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="btn btn-primary h-13 w-full sm:w-auto sm:flex-1 min-w-0 px-4 text-base whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed">
                         Exchange now
                     </button>
                 </div>
@@ -339,7 +339,7 @@
                     </div>
                 @endforeach
             </div>
-            <p class="mt-4 text-xs text-ink-4">Pairs depend on live solver liquidity. Pick any coin in the widget to get a real quote.</p>
+            <p class="mt-4 text-xs text-ink-4">Pairs depend on live protocol liquidity. Pick any coin in the widget to get a real quote.</p>
         </div>
     </section>
 
@@ -352,7 +352,7 @@
             </div>
             <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 @foreach ([
-                    ['shield', 'Non-custodial', 'Your coins never sit in our wallets', 'Each exchange gets its own deposit address. Solvers deliver straight to the address you choose.'],
+                    ['shield', 'Non-custodial', 'Your coins never sit in our wallets', 'Each exchange gets its own deposit address. The coins are delivered straight to the address you choose.'],
                     ['eye-off', 'Privacy', 'No sign-up required', 'No account, no email, no password. Paste an address and swap.'],
                     ['route', 'Wide choice', '35+ networks in one place', 'Bitcoin, Ethereum and its L2s, Solana, Stellar, XRP Ledger, NEAR, TON, Tron and more.'],
                     ['refund', 'Safety net', 'Refunds happen automatically', 'If an order can\'t be filled at your minimum, the deposit goes back to your refund address.'],
@@ -387,7 +387,7 @@
                     ['Choose your pair', 'Pick the coin and network you send, and the coin and network you want back.'],
                     ['Add your address', 'Paste the wallet that should receive the coins, plus a refund address.'],
                     ['Send the deposit', 'Send the exact amount to your one-time deposit address, or pay from a connected wallet.'],
-                    ['Receive your coins', 'Solvers fill the order and the coins land in your wallet. Track it any time.'],
+                    ['Receive your coins', 'The best-priced protocol fills the order and the coins land in your wallet. Track it any time.'],
                 ] as $i => [$t, $b])
                     <li class="card p-6">
                         <span class="step-num tabular-nums">{{ $i + 1 }}</span>
@@ -410,7 +410,7 @@
                     <div class="eyebrow">Networks</div>
                     <h2 class="mt-2 text-3xl sm:text-4xl">Supported networks</h2>
                     <p class="mt-3 text-ink-3">
-                        Live catalog from NEAR Intents: <span class="font-semibold text-ink"><span id="coverageNetworksCount">--</span> networks</span> and
+                        Live catalog from our liquidity partners: <span class="font-semibold text-ink"><span id="coverageNetworksCount">--</span> networks</span> and
                         <span class="font-semibold text-ink"><span id="coverageAssetsCount">--</span> coins</span>. Tap a network to use it in the widget.
                     </p>
                 </div>
@@ -448,7 +448,7 @@
                 <div class="max-w-2xl">
                     <div class="eyebrow">Coins</div>
                     <h2 class="mt-2 text-3xl sm:text-4xl">Listed coins</h2>
-                    <p class="mt-3 text-ink-3">Verified assets from the live catalog. Availability still depends on solver quotes.</p>
+                    <p class="mt-3 text-ink-3">Verified assets from the live catalog. Availability still depends on live quotes.</p>
                 </div>
             </div>
 
@@ -470,7 +470,7 @@
                 <div class="max-w-xl">
                     <div class="eyebrow">For token teams</div>
                     <h3 class="mt-2 text-2xl sm:text-3xl text-white">List your token on ZihuBridge</h3>
-                    <p class="mt-3 text-band-ink-2">Get cross-chain reach without locking liquidity in a bridge. We review contract provenance, price feeds and solver routing.</p>
+                    <p class="mt-3 text-band-ink-2">Get cross-chain reach without locking liquidity in a bridge. We review contract provenance, price feeds and routing.</p>
                 </div>
                 <a href="{{ route('contact') }}" class="btn bg-white text-band hover:bg-white/90 h-12 px-6 text-sm shrink-0">Apply for listing <x-icon name="arrow-right" :size="18" /></a>
             </div>

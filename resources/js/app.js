@@ -599,7 +599,7 @@ async function handleInitiateSwap() {
     const initiateBtn = document.getElementById('initiateSwapBtn');
     const originalLabel = initiateBtn.textContent;
     initiateBtn.disabled = true;
-    initiateBtn.textContent = 'Locking Intent & Generating Deposit Address...';
+    initiateBtn.textContent = 'Creating your exchange…';
 
     try {
         const res = await fetchJson('/api/v1/swaps', {

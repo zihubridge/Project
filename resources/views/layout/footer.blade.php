@@ -46,7 +46,7 @@
 
         <div class="border-t border-line mt-12 pt-6 flex flex-col sm:flex-row justify-between gap-2 text-xs text-ink-4">
             <p>&copy; {{ date('Y') }} ZihuBridge. Non-custodial cross-chain swaps.</p>
-            <p>Liquidity by NEAR Intents solvers</p>
+            <p>Liquidity from NEAR Intents, Relay and more</p>
         </div>
     </div>
 </footer>

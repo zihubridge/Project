@@ -1,7 +1,7 @@
 @extends('layout.master')
 
 @section('title', 'Whitepaper: How Non-Custodial Cross-Chain Swaps Work')
-@section('description', 'ZihuBridge whitepaper: how a non-custodial cross-chain swap works, routing via NEAR Intents solvers, supported networks, fees and the security model.')
+@section('description', 'ZihuBridge whitepaper: how a non-custodial cross-chain swap works, routing via NEAR Intents, Relay and other protocols, supported networks, fees and the security model.')
 
 @php
     $toc = [
@@ -52,8 +52,8 @@
                     <dd class="mt-1 text-lg font-semibold tracking-tight">Non-custodial</dd>
                 </div>
                 <div class="bg-band/60 p-5">
-                    <dt class="text-xs text-band-ink-2">Primary execution</dt>
-                    <dd class="mt-1 text-lg font-semibold tracking-tight">NEAR Intents</dd>
+                    <dt class="text-xs text-band-ink-2">Execution</dt>
+                    <dd class="mt-1 text-lg font-semibold tracking-tight">Multi-protocol</dd>
                 </div>
                 <div class="bg-band/60 p-5">
                     <dt class="text-xs text-band-ink-2">Networks in catalog</dt>
@@ -96,7 +96,7 @@
                     Value on blockchains is split across dozens of separate networks. Each has its own tokens, wallets, address formats and liquidity. Moving value between them usually means a chain of exchanges, bridges and manual steps, and every step adds cost, delay and risk.
                 </p>
                 <p>
-                    ZihuBridge turns that chain of steps into one action. The user picks what to send and what to receive, gets a quote with a guaranteed minimum, and makes a single deposit. Independent market makers (solvers) on the NEAR Intents network compete to fill the order and deliver the output asset directly to the user's wallet on the destination chain. If an order cannot be filled, the deposit is refunded on the origin chain. ZihuBridge never holds user funds.
+                    ZihuBridge turns that chain of steps into one action. The user picks what to send and what to receive, gets a quote with a guaranteed minimum, and makes a single deposit. ZihuBridge asks several cross-chain protocols (NEAR Intents, Relay and more) for a quote and uses the best one; that protocol fills the order and deliver the output asset directly to the user's wallet on the destination chain. If an order cannot be filled, the deposit is refunded on the origin chain. ZihuBridge never holds user funds.
                 </p>
             </section>
 
@@ -122,7 +122,7 @@
             <section id="solution">
                 <h2>2. The ZihuBridge approach</h2>
                 <p>
-                    ZihuBridge is an intent-based swap interface. Instead of moving the user's tokens through a series of contracts and wallets, the user states an intent: <em>"I send X on chain A and want at least Y on chain B, delivered to this address."</em> Professional solvers compete to fulfil it.
+                    ZihuBridge is an intent-based swap interface. Instead of moving the user's tokens through a series of contracts and wallets, the user states an intent: <em>"I send X on chain A and want at least Y on chain B, delivered to this address."</em> ZihuBridge collects quotes from several cross-chain protocols and the best one fulfils it.
                 </p>
                 <ul>
                     <li><strong>Single interaction.</strong> One deposit, one output, no visits to other platforms.</li>
@@ -140,7 +140,7 @@
                     @foreach ([
                         ['Quote', 'Choose source network and token, destination network and token, amount and slippage. ZihuBridge requests a live quote and shows expected output, minimum output, fees and the quote expiry time. Destination and refund addresses are validated for their chains.'],
                         ['Deposit', 'Confirming the quote creates an order with a one-time deposit address (plus memo, if the chain needs one). The user sends the exact amount from any wallet, or signs directly from a connected EVM, Solana or Freighter (Stellar) wallet. Status: Awaiting deposit, then Deposit detected.'],
-                        ['Execution', 'Solvers on the NEAR Intents network fill the order and deliver the output asset on the destination chain. For routes that need a fallback, a second on-chain leg runs on the destination network (see section 4). Status: Executing cross-chain swap.'],
+                        ['Execution', 'The selected protocol (for example NEAR Intents or Relay) fills the order and delivers the output asset on the destination chain. For routes that need a fallback, a second on-chain leg runs on the destination network (see section 4). Status: Executing cross-chain swap.'],
                         ['Settlement', 'The output lands in the user\'s destination wallet and the order shows Completed with transaction links. If the order cannot be filled, it ends as Refunded to the origin refund address, or as Expired if no deposit arrived in time.'],
                     ] as $i => [$title, $body])
                         <li class="pl-7 relative">
@@ -154,13 +154,13 @@
 
             <section id="routing">
                 <h2>4. Routing and liquidity</h2>
-                <h3>4.1 Primary route: NEAR Intents 1Click</h3>
+                <h3>4.1 Direct route: multiple protocols</h3>
                 <p>
-                    Most swaps are executed through the NEAR Intents 1Click API. ZihuBridge sends the quote request (assets, amount, slippage, recipient and refund addresses), and a network of independent market makers competes off-chain to give the best price. The winning solver delivers the destination asset directly to the user. The asset catalog is synced from the provider on a schedule, so newly supported tokens appear without code changes.
+                    ZihuBridge sends the quote request (assets, amount, slippage, recipient and refund addresses) to every enabled protocol, currently NEAR Intents (1Click API) and Relay, and keeps the quote with the best output. On NEAR Intents, independent market makers (solvers) compete off-chain for the order; Relay fills through its own relayer network. Either way, the destination asset is delivered directly to the user. The asset catalog is synced from each provider on a schedule, so newly supported tokens appear without code changes.
                 </p>
                 <h3>4.2 Fallback route: two-leg swaps</h3>
                 <p>
-                    Some destination assets have no direct solver liquidity. For these, ZihuBridge can build a two-leg route through a liquid intermediate asset:
+                    Some destination assets have no direct liquidity on any protocol. For these, ZihuBridge can build a two-leg route through a liquid intermediate asset:
                 </p>
                 <div class="not-prose my-5 rounded-2xl border border-line bg-surface p-5 text-sm">
                     <div class="flex flex-wrap items-center gap-2 font-medium">
@@ -170,7 +170,7 @@
                         <x-icon name="arrow-right" :size="16" class="text-ink-4" />
                         <span class="rounded-full bg-surface-2 border border-line px-3 py-1">Destination asset</span>
                     </div>
-                    <p class="mt-3 text-ink-3 leading-relaxed">Leg 1 runs through NEAR Intents. Leg 2 is a local DEX trade on the destination chain. Each route has its own minimum and maximum size, and the quote shows the full path before the user confirms.</p>
+                    <p class="mt-3 text-ink-3 leading-relaxed">Leg 1 runs through a cross-chain protocol such as NEAR Intents. Leg 2 is a local DEX trade on the destination chain. Each route has its own minimum and maximum size, and the quote shows the full path before the user confirms.</p>
                 </div>
                 <p>Local DEX adapters available for the second leg:</p>
                 <div class="not-prose grid sm:grid-cols-2 gap-2 mt-3">
@@ -202,7 +202,7 @@
                         </div>
                     </div>
                 </div>
-                <p class="wp-note">Being in the registry does not guarantee that every pair has liquidity at every moment. Availability depends on solver participation when you request a quote.</p>
+                <p class="wp-note">Being in the registry does not guarantee that every pair has liquidity at every moment. Availability depends on protocol liquidity when you request a quote.</p>
                 <p>
                     Token projects can apply for listing through the Support page. Each application is reviewed for contract provenance and chain compatibility before the asset is shown in the directory.
                 </p>
@@ -212,10 +212,10 @@
                 <h2>6. Security model</h2>
                 <ul>
                     <li><strong>Non-custodial by design.</strong> ZihuBridge does not keep omnibus wallets or pooled reserves. Each order uses its own one-time deposit address from the execution provider.</li>
-                    <li><strong>Minimum output enforcement.</strong> Solvers cannot settle below the signed <code>min_amount_out</code>. If prices move past the user's slippage, the order is not filled.</li>
+                    <li><strong>Minimum output enforcement.</strong> Orders cannot settle below the signed <code>min_amount_out</code>. If prices move past the user's slippage, the order is not filled.</li>
                     <li><strong>Refund path.</strong> Every order needs a refund address on the origin chain, and failed or unfilled orders are returned there.</li>
                     <li><strong>Address and memo checks.</strong> Destination and refund addresses are validated against each chain's format before an order can be created.</li>
-                    <li><strong>No private keys.</strong> Wallet connection is used only to fill in addresses and to sign deposits in the user's own wallet. ZihuBridge never asks for seed phrases or keys.</li>
+                    <li><strong>No private keys.</strong> A browser wallet is used only to sign deposits in the user's own wallet. ZihuBridge never asks for seed phrases or keys.</li>
                     <li><strong>Operations console.</strong> Admin access uses one-time email codes, and admin actions are written to an audit log.</li>
                 </ul>
             </section>
@@ -226,7 +226,7 @@
                     <table class="w-full text-sm">
                         <tbody class="divide-y divide-line">
                             <tr class="bg-surface"><td class="px-5 py-3.5 text-ink-3">ZihuBridge platform fee</td><td class="px-5 py-3.5 text-right font-medium tabular-nums">1.0% planned</td></tr>
-                            <tr class="bg-surface"><td class="px-5 py-3.5 text-ink-3">Solver and protocol fees</td><td class="px-5 py-3.5 text-right font-medium">Included in quote</td></tr>
+                            <tr class="bg-surface"><td class="px-5 py-3.5 text-ink-3">Protocol and solver fees</td><td class="px-5 py-3.5 text-right font-medium">Included in quote</td></tr>
                             <tr class="bg-surface"><td class="px-5 py-3.5 text-ink-3">Network gas on the origin chain</td><td class="px-5 py-3.5 text-right font-medium">Paid by user wallet</td></tr>
                             <tr class="bg-surface"><td class="px-5 py-3.5 text-ink-3">Hidden spreads</td><td class="px-5 py-3.5 text-right font-medium">None</td></tr>
                         </tbody>
@@ -243,7 +243,7 @@
                     @foreach ([
                         ['Web app', 'Responsive swap interface, order status pages and Swap Explorer. Built with Laravel, Vite and Tailwind CSS.'],
                         ['Quote and routing services', 'Normalize amounts, request provider quotes, and discover fallback routes when no direct route exists.'],
-                        ['Provider layer', 'One common interface for execution providers. NEAR Intents 1Click is the primary provider. Local chain adapters handle fallback legs.'],
+                        ['Provider layer', 'One common interface for execution providers. NEAR Intents 1Click and Relay plug into it, and more can be added. Local chain adapters handle fallback legs.'],
                         ['Background workers', 'Queue jobs submit deposit transactions and poll provider status until each order reaches a final state.'],
                         ['Catalog sync', 'A scheduled command imports supported networks and assets from the provider into the local catalog.'],
                         ['Operations console', 'Manage swaps, fees, routes, tokens, listing requests and revenue records. Access by OTP only.'],
@@ -264,9 +264,8 @@
                         <div class="flex items-center gap-2"><span class="rounded-full bg-emerald-500/15 text-emerald-300 px-2.5 py-0.5 text-xs font-semibold">Live</span><h3 class="text-base font-semibold tracking-tight">Core platform</h3></div>
                         <ul class="mt-3 space-y-1.5 text-sm text-ink-2 list-disc pl-5">
                             <li>Cross-chain swap interface with live quotes and slippage protection</li>
-                            <li>Non-custodial execution through NEAR Intents, including Ethereum, Solana, Bitcoin, Stellar and XRPL</li>
+                            <li>Non-custodial execution through NEAR Intents and Relay, including Ethereum, Solana, Bitcoin, Stellar and XRPL</li>
                             <li>Order tracking pages and Swap Explorer</li>
-                            <li>Browser wallet connection (EVM, Solana, Freighter)</li>
                             <li>Token listing applications and an operations console</li>
                         </ul>
                     </div>
