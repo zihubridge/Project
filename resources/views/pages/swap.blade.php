@@ -1,12 +1,13 @@
 @extends('layout.master')
 
-@section('title', 'ZihuBridge: Cross-Chain Crypto Swap Without Sign-Up or KYC')
-@section('description', 'Non-custodial cross-chain swap for BTC, ETH, SOL, USDT, USDC, XRP and 100+ coins. No account, no KYC, coins go straight to your wallet in minutes.')
-
-@push('schema')
 @php
-    // Keep these in sync with the FAQ list at the bottom of this page.
-    $seoFaqs = [
+    // $pair is set on pair landing pages (/swap/btc-to-usdt), null on the homepage.
+    $pair = $pair ?? null;
+    $pairIsLive = $pairIsLive ?? true;
+    $relatedPairs = $relatedPairs ?? [];
+    $featuredPairs = $featuredPairs ?? app(\App\Services\Swap\SwapPairCatalog::class)->featured();
+
+    $homeFaqs = [
         ['Do I need an account?', 'No. Pick your pair, paste your address and send the deposit. There is no sign-up and no KYC on our side.'],
         ['Does ZihuBridge hold my funds?', 'No. Each exchange uses a one-time deposit address from the NEAR Intents network, and solvers deliver directly to your wallet.'],
         ['What if the price moves?', 'Every quote locks a guaranteed minimum based on your slippage. If a solver cannot meet it, the order is not filled and your deposit is refunded.'],
@@ -14,6 +15,19 @@
         ['What are the fees?', 'A planned 1% platform fee plus solver fees, all included in the quote you see. Network gas on the sending side is paid from your wallet.'],
         ['How do I track my exchange?', 'Paste the exchange ID from your order page into the tracker above, or open Track & history.'],
     ];
+    // One list feeds both the visible FAQ and the FAQPage schema.
+    $pageFaqs = $pair ? $pair['faqs'] : $homeFaqs;
+@endphp
+
+@section('title', $pair ? $pair['title'] : 'ZihuBridge: Cross-Chain Crypto Swap Without Sign-Up or KYC')
+@section('description', $pair ? $pair['description'] : 'Non-custodial cross-chain swap for BTC, ETH, SOL, USDT, USDC, XRP and 100+ coins. No account, no KYC, coins go straight to your wallet in minutes.')
+@if ($pair && !$pairIsLive)
+    @section('robots', 'noindex, follow')
+@endif
+
+@push('schema')
+@php
+    $orgId = rtrim(config('app.url') ?: url('/'), '/') . '/#organization';
     $seoSchema = [
         '@context' => 'https://schema.org',
         '@graph' => [
@@ -24,7 +38,7 @@
                 'applicationCategory' => 'FinanceApplication',
                 'operatingSystem' => 'Any (web browser)',
                 'description' => 'Non-custodial cross-chain crypto swap. Exchange coins between Bitcoin, Ethereum, Solana, Tron, Stellar, XRP Ledger, NEAR and more without an account.',
-                'publisher' => ['@id' => rtrim(config('app.url') ?: url('/'), '/') . '/#organization'],
+                'publisher' => ['@id' => $orgId],
             ],
             [
                 '@type' => 'FAQPage',
@@ -32,32 +46,27 @@
                     '@type' => 'Question',
                     'name' => $f[0],
                     'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]],
-                ], $seoFaqs),
+                ], $pageFaqs),
             ],
         ],
     ];
+    if ($pair) {
+        $seoSchema['@graph'][] = [
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => url('/')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Swap pairs', 'item' => route('swap.pairs')],
+                ['@type' => 'ListItem', 'position' => 3, 'name' => $pair['h1'], 'item' => $pair['url']],
+            ],
+        ];
+    }
 @endphp
 <script type="application/ld+json">{!! json_encode($seoSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endpush
 
 @php
-
-    $pairs = [
-        ['BTC', 'Bitcoin', 'ETH', 'Ethereum'],
-        ['ETH', 'Ethereum', 'SOL', 'Solana'],
-        ['SOL', 'Solana', 'ETH', 'Ethereum'],
-        ['USDC', 'Arbitrum', 'USDC', 'Solana'],
-        ['ETH', 'Base', 'BTC', 'Bitcoin'],
-        ['USDT', 'Tron', 'USDT', 'Ethereum'],
-    ];
-    $pairs2 = [
-        ['ETH', 'Ethereum', 'XLM', 'Stellar'],
-        ['USDC', 'Ethereum', 'USDC', 'Stellar'],
-        ['BTC', 'Bitcoin', 'XRP', 'XRP Ledger'],
-        ['SOL', 'Solana', 'NEAR', 'NEAR'],
-        ['ETH', 'Arbitrum', 'DOGE', 'Dogecoin'],
-        ['BNB', 'BNB Chain', 'ETH', 'Ethereum'],
-    ];
+    // Homepage "Top pairs": two columns from config/swap_pairs.php 'featured'.
+    [$pairs, $pairs2] = array_pad(array_chunk($featuredPairs, (int) ceil(max(count($featuredPairs), 1) / 2)), 2, []);
 @endphp
 
 @section('hero')
@@ -66,15 +75,23 @@
 
             <div class="text-center max-w-3xl mx-auto">
                 <h1 class="text-[36px] sm:text-[52px] lg:text-[60px] leading-[1.05] text-white">
-                    Swap crypto across chains
+                    {{ $pair ? $pair['h1'] : 'Swap crypto across chains' }}
                 </h1>
                 <p class="mt-4 text-base sm:text-lg text-band-ink-2">
-                    Non-custodial cross-chain swaps for BTC, ETH, SOL, USDT and 100+ coins. No sign-up, no KYC. Your coins go straight to your wallet.
+                    @if ($pair)
+                        Send {{ $pair['from']['name'] }} ({{ $pair['from']['ticker'] }}) on {{ $pair['from']['network_name'] }}, get {{ $pair['to']['name'] }} ({{ $pair['to']['ticker'] }}) on {{ $pair['to']['network_name'] }}. No sign-up, no KYC, non-custodial.
+                    @else
+                        Non-custodial cross-chain swaps for BTC, ETH, SOL, USDT and 100+ coins. No sign-up, no KYC. Your coins go straight to your wallet.
+                    @endif
                 </p>
             </div>
 
             <!-- ============================ EXCHANGE WIDGET ============================ -->
-            <div id="swapTerminalApp" class="card card-lift relative mt-10 max-w-[980px] mx-auto p-4 sm:p-6 text-ink">
+            <div id="swapTerminalApp" class="card card-lift relative mt-10 max-w-[980px] mx-auto p-4 sm:p-6 text-ink"
+                @if ($pair)
+                    data-source-network="{{ $pair['from']['network'] }}" data-source-symbol="{{ $pair['from']['symbol'] }}"
+                    data-dest-network="{{ $pair['to']['network'] }}" data-dest-symbol="{{ $pair['to']['symbol'] }}"
+                @endif>
 
                 <div class="flex flex-wrap items-center justify-between gap-3 px-1 pb-4">
                     <div class="flex items-center gap-2">
@@ -255,6 +272,10 @@
 @section('content')
 <main class="text-ink">
 
+    @if ($pair)
+        @include('pages.partials.pair-content', ['pair' => $pair, 'relatedPairs' => $relatedPairs])
+    @endif
+
     <!-- Stats + tracker -->
     <section class="border-b border-line bg-surface">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -283,7 +304,7 @@
                     <div class="eyebrow">Popular routes</div>
                     <h2 class="mt-2 text-3xl sm:text-4xl">Top pairs on ZihuBridge</h2>
                 </div>
-                <a href="#networks" class="text-sm font-medium text-brand hover:underline inline-flex items-center gap-1">All networks <x-icon name="arrow-right" :size="16" /></a>
+                <a href="{{ route('swap.pairs') }}" class="text-sm font-medium text-brand hover:underline inline-flex items-center gap-1">All swap pairs <x-icon name="arrow-right" :size="16" /></a>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -291,9 +312,10 @@
                     <div>
                         <h3 class="text-base font-semibold mb-3">{{ $title }}</h3>
                         <ol class="card divide-y divide-line overflow-hidden">
-                            @foreach ($list as $i => [$from, $fromNet, $to, $toNet])
+                            @foreach ($list as $i => $fp)
+                                @php [$from, $fromNet, $to, $toNet] = [$fp['from']['ticker'], $fp['from']['network_name'], $fp['to']['ticker'], $fp['to']['network_name']]; @endphp
                                 <li>
-                                    <a href="#swapTerminalApp" class="flex items-center gap-3 px-4 py-3.5 hover:bg-surface-2 transition group">
+                                    <a href="{{ $fp['url'] }}" title="{{ $fp['h1'] }}" class="flex items-center gap-3 px-4 py-3.5 hover:bg-surface-2 transition group">
                                         <span class="w-5 text-xs tabular-nums text-ink-5">{{ $i + 1 }}</span>
                                         <x-coin :symbol="$from" />
                                         <span class="font-semibold">{{ $from }}</span>
@@ -456,14 +478,7 @@
                 <h2 class="mt-2 text-3xl sm:text-4xl">Questions, answered</h2>
             </div>
             <div class="faq mt-10 space-y-3">
-                @foreach ([
-                    ['Do I need an account?', 'No. Pick your pair, paste your address and send the deposit. There is no sign-up and no KYC on our side.'],
-                    ['Does ZihuBridge hold my funds?', 'No. Each exchange uses a one-time deposit address from the NEAR Intents network, and solvers deliver directly to your wallet.'],
-                    ['What if the price moves?', 'Every quote locks a guaranteed minimum based on your slippage. If a solver cannot meet it, the order is not filled and your deposit is refunded.'],
-                    ['How long does an exchange take?', 'Most finish in a few minutes. It depends on confirmation times of the networks involved. The widget shows an estimate with each quote.'],
-                    ['What are the fees?', 'A planned 1% platform fee plus solver fees, all included in the quote you see. Network gas on the sending side is paid from your wallet.'],
-                    ['How do I track my exchange?', 'Paste the exchange ID from your order page into the tracker above, or open Track & history.'],
-                ] as [$q, $a])
+                @foreach ($pageFaqs as [$q, $a])
                     <details class="card px-5 sm:px-6">
                         <summary class="flex items-center justify-between gap-4 py-5 font-semibold">
                             {{ $q }}

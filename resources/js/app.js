@@ -300,8 +300,18 @@ async function initSwapTerminal() {
             return;
         }
 
-        const defaultSourceIndex = Math.max(0, appState.networks.findIndex((n) => n.slug === 'base'));
-        const defaultDestIndex = Math.max(0, appState.networks.findIndex((n) => n.slug === 'stellar'));
+        // Pair landing pages (/swap/btc-to-usdt) preselect their pair via data-* on #swapTerminalApp.
+        const pairPreset = document.getElementById('swapTerminalApp')?.dataset || {};
+        const presetIndex = (slug) => (slug ? appState.networks.findIndex((n) => n.slug === slug) : -1);
+        const presetSourceIndex = presetIndex(pairPreset.sourceNetwork);
+        const presetDestIndex = presetIndex(pairPreset.destNetwork);
+
+        const defaultSourceIndex = presetSourceIndex !== -1
+            ? presetSourceIndex
+            : Math.max(0, appState.networks.findIndex((n) => n.slug === 'base'));
+        const defaultDestIndex = presetDestIndex !== -1
+            ? presetDestIndex
+            : Math.max(0, appState.networks.findIndex((n) => n.slug === 'stellar'));
 
         populateNetworkSelect(sourceNetSelect, appState.networks, defaultSourceIndex !== -1 ? defaultSourceIndex : 0);
         populateNetworkSelect(
@@ -313,8 +323,8 @@ async function initSwapTerminal() {
         renderDynamicNetworksGrid(appState.networks);
         renderDynamicTokenDiscoveryTable();
 
-        await loadAssetsForSide('source', sourceNetSelect.value);
-        await loadAssetsForSide('dest', destNetSelect.value);
+        await loadAssetsForSide('source', sourceNetSelect.value, null, presetSourceIndex !== -1 ? pairPreset.sourceSymbol : null);
+        await loadAssetsForSide('dest', destNetSelect.value, null, presetDestIndex !== -1 ? pairPreset.destSymbol : null);
 
         await requestLiveQuote();
     } catch (err) {
@@ -421,7 +431,7 @@ function populateNetworkSelect(selectEl, networks, defaultIndex = 0) {
     });
 }
 
-async function loadAssetsForSide(side, networkSlug, preferredAssetId = null) {
+async function loadAssetsForSide(side, networkSlug, preferredAssetId = null, preferredSymbol = null) {
     const selectEl = document.getElementById(side === 'source' ? 'sourceAssetSelect' : 'destAssetSelect');
     if (!selectEl || !networkSlug) return;
 
@@ -443,6 +453,12 @@ async function loadAssetsForSide(side, networkSlug, preferredAssetId = null) {
     }
 
     let defaultAssetId = preferredAssetId;
+    if (!defaultAssetId && preferredSymbol) {
+        const wanted = String(preferredSymbol).toUpperCase();
+        const matches = assets.filter((a) => (a.symbol || '').toUpperCase() === wanted);
+        const pick = matches.find((a) => !/deprecated/i.test(a.display_name || '')) || matches[0];
+        if (pick) defaultAssetId = pick.id;
+    }
     if (!defaultAssetId && assets.length) {
         const preferred =
             assets.find((a) => a.is_native) ||

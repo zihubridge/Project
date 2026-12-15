@@ -24,6 +24,7 @@
                     <li><a href="{{ route('home') }}" class="hover:text-ink transition-colors">Swap crypto</a></li>
                     <li><a href="{{ route('swap.history') }}" class="hover:text-ink transition-colors">Track an exchange</a></li>
                     <li><a href="{{ route('home') }}#networks" class="hover:text-ink transition-colors">Supported networks</a></li>
+                    <li><a href="{{ route('swap.pairs') }}" class="hover:text-ink transition-colors">All swap pairs</a></li>
                 </ul>
             </div>
             <div class="md:col-span-2">

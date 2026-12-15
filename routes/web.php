@@ -7,6 +7,11 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [SwapPageController::class, 'index'])->name('home');
 Route::get('/swap', [SwapPageController::class, 'index'])->name('swap.index');
 Route::get('/history', [SwapPageController::class, 'history'])->name('swap.history');
+Route::get('/pairs', [SwapPageController::class, 'pairs'])->name('swap.pairs');
+// Pair landing pages like /swap/btc-to-usdt. A swap UUID is hex, so it never contains "-to-".
+Route::get('/swap/{pair}', [SwapPageController::class, 'pair'])
+    ->where('pair', '[a-z0-9]+(?:-[a-z0-9]+)*-to-[a-z0-9]+(?:-[a-z0-9]+)*')
+    ->name('swap.pair');
 Route::get('/swap/{uuid}', [SwapPageController::class, 'show'])->name('swap.show');
 
 Route::view('/privacy', 'pages.privacy')->name('privacy');
@@ -26,7 +31,11 @@ Route::get('/sitemap.xml', function () {
         ['url' => route('whitepaper'), 'freq' => 'monthly', 'priority' => '0.6'],
         ['url' => route('privacy'), 'freq' => 'yearly', 'priority' => '0.3'],
         ['url' => route('terms'), 'freq' => 'yearly', 'priority' => '0.3'],
+        ['url' => route('swap.pairs'), 'freq' => 'weekly', 'priority' => '0.7'],
     ];
+    foreach (app(\App\Services\Swap\SwapPairCatalog::class)->live() as $pair) {
+        $pages[] = ['url' => $pair['url'], 'freq' => 'daily', 'priority' => '0.8'];
+    }
     $lastmod = now()->toDateString();
 
     $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
