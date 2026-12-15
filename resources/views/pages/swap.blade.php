@@ -1,670 +1,479 @@
 @extends('layout.master')
 
-@section('content')
-<main class="min-h-screen text-ink antialiased">
+@section('title', 'ZihuBridge: Cross-Chain Crypto Swap Without Sign-Up or KYC')
+@section('description', 'Non-custodial cross-chain swap for BTC, ETH, SOL, USDT, USDC, XRP and 100+ coins. No account, no KYC, coins go straight to your wallet in minutes.')
 
-    <!-- =======================================================================
-         HERO & SWAP EXECUTION TERMINAL SECTION
-         Asymmetrical editorial composition: high-readability narrative + precision terminal
-         ======================================================================= -->
-    <section class="border-b border-line pt-12 pb-16 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28">
+@push('schema')
+@php
+    // Keep these in sync with the FAQ list at the bottom of this page.
+    $seoFaqs = [
+        ['Do I need an account?', 'No. Pick your pair, paste your address and send the deposit. There is no sign-up and no KYC on our side.'],
+        ['Does ZihuBridge hold my funds?', 'No. Each exchange uses a one-time deposit address from the NEAR Intents network, and solvers deliver directly to your wallet.'],
+        ['What if the price moves?', 'Every quote locks a guaranteed minimum based on your slippage. If a solver cannot meet it, the order is not filled and your deposit is refunded.'],
+        ['How long does an exchange take?', 'Most finish in a few minutes. It depends on confirmation times of the networks involved. The widget shows an estimate with each quote.'],
+        ['What are the fees?', 'A planned 1% platform fee plus solver fees, all included in the quote you see. Network gas on the sending side is paid from your wallet.'],
+        ['How do I track my exchange?', 'Paste the exchange ID from your order page into the tracker above, or open Track & history.'],
+    ];
+    $seoSchema = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'WebApplication',
+                'name' => 'ZihuBridge Cross-Chain Swap',
+                'url' => url('/'),
+                'applicationCategory' => 'FinanceApplication',
+                'operatingSystem' => 'Any (web browser)',
+                'description' => 'Non-custodial cross-chain crypto swap. Exchange coins between Bitcoin, Ethereum, Solana, Tron, Stellar, XRP Ledger, NEAR and more without an account.',
+                'publisher' => ['@id' => rtrim(config('app.url') ?: url('/'), '/') . '/#organization'],
+            ],
+            [
+                '@type' => 'FAQPage',
+                'mainEntity' => array_map(fn ($f) => [
+                    '@type' => 'Question',
+                    'name' => $f[0],
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]],
+                ], $seoFaqs),
+            ],
+        ],
+    ];
+@endphp
+<script type="application/ld+json">{!! json_encode($seoSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+@endpush
+
+@php
+
+    $pairs = [
+        ['BTC', 'Bitcoin', 'ETH', 'Ethereum'],
+        ['ETH', 'Ethereum', 'SOL', 'Solana'],
+        ['SOL', 'Solana', 'ETH', 'Ethereum'],
+        ['USDC', 'Arbitrum', 'USDC', 'Solana'],
+        ['ETH', 'Base', 'BTC', 'Bitcoin'],
+        ['USDT', 'Tron', 'USDT', 'Ethereum'],
+    ];
+    $pairs2 = [
+        ['ETH', 'Ethereum', 'XLM', 'Stellar'],
+        ['USDC', 'Ethereum', 'USDC', 'Stellar'],
+        ['BTC', 'Bitcoin', 'XRP', 'XRP Ledger'],
+        ['SOL', 'Solana', 'NEAR', 'NEAR'],
+        ['ETH', 'Arbitrum', 'DOGE', 'Dogecoin'],
+        ['BNB', 'BNB Chain', 'ETH', 'Ethereum'],
+    ];
+@endphp
+
+@section('hero')
+    <section class="relative pt-6 pb-16 sm:pt-10 sm:pb-24">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
 
-                <!-- Left Column: Editorial Value Proposition & Specifications -->
-                <div class="lg:col-span-5 flex flex-col justify-between">
-                    
-                    <div>
-                        <!-- Calm Editorial Status Line -->
-                        <div class="inline-flex items-center gap-2 text-xs text-ink-2 pb-3 border-b border-line mb-6 sm:mb-8">
-                            <span class="font-medium text-ink">NEAR Intents solver network</span>
-                            <span class="text-ink-4">/</span>
-                            <span>Non-custodial routing</span>
-                        </div>
-
-                        <!-- Main Headline: Expressive, Editorial, Deliberate Font Weight -->
-                        <h1 class="text-[40px] sm:text-[56px] lg:text-[64px] font-semibold text-ink leading-[1.02] tracking-[-0.045em]">
-                            Cross-chain liquidity,
-                            <span class="block text-gradient-brand pb-1">directly settled</span>
-                        </h1>
-
-                        <!-- Readable Narrative Body Text -->
-                        <p class="text-base sm:text-lg text-ink-2 leading-relaxed mt-6 max-w-lg font-normal">
-                            ZihuBridge coordinates non-custodial swaps across independent blockchains. Competitive intent solvers fulfill orders directly to your wallet with guaranteed minimum output and automated origin-chain refunds.
-                        </p>
-
-                        <!-- Primary Direct Action -->
-                        <div class="flex flex-wrap items-center gap-4 mt-8">
-                            <a href="#swapTerminalApp"
-                                class="inline-flex items-center gap-2 px-6 py-3 btn-primary text-sm font-semibold cursor-pointer">
-                                <span>Open Swap Terminal</span>
-                                <ion-icon name="arrow-down-outline" class="text-xs"></ion-icon>
-                            </a>
-                            <a href="{{ route('swap.history') }}"
-                                class="inline-flex items-center gap-1.5 text-sm font-medium text-ink hover:underline underline-offset-4 cursor-pointer">
-                                <span>Swap Explorer &amp; History &rarr;</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- Editorial Specifications Ledger (Unboxed Typographic Rhythm) -->
-                    <div class="mt-12 pt-8 border-t border-line grid grid-cols-2 sm:grid-cols-3 gap-y-6 gap-x-8">
-                        <div>
-                            <div class="text-xs text-ink-4 font-normal">Execution Model</div>
-                            <div class="text-sm font-medium text-ink mt-1">Intent Solvers (RFQ)</div>
-                        </div>
-                        <div>
-                            <div class="text-xs text-ink-4 font-normal">Custody Risk</div>
-                            <div class="text-sm font-medium text-ink mt-1">0% (Self-Custody)</div>
-                        </div>
-                        <div>
-                            <div class="text-xs text-ink-4 font-normal">Slippage Guarantee</div>
-                            <div class="text-sm font-medium text-ink mt-1">Locked Floor (<code class="text-xs font-mono">min_out</code>)</div>
-                        </div>
-                        <div>
-                            <div class="text-xs text-ink-4 font-normal">Live Catalog</div>
-                            <div class="text-sm font-medium text-ink mt-1"><span id="statActiveNetworks">--</span> Chains · <span id="statActiveAssets">--</span> Assets</div>
-                        </div>
-                        <div>
-                            <div class="text-xs text-ink-4 font-normal">Platform Fee</div>
-                            <div class="text-sm font-medium text-ink mt-1">1.0% Planned</div>
-                        </div>
-                        <div>
-                            <div class="text-xs text-ink-4 font-normal">Refund Policy</div>
-                            <div class="text-sm font-medium text-ink mt-1">Origin-Chain Automatic</div>
-                        </div>
-                    </div>
-
-                    <!-- Minimal Clean Order UUID Lookup -->
-                    <div class="mt-8 pt-6 border-t border-line">
-                        <form id="quickTrackSwapForm" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                            <label for="quickTrackSwapInput" class="text-xs text-ink-2 whitespace-nowrap">
-                                Track an active order:
-                            </label>
-                            <div class="flex-1 flex gap-2">
-                                <input id="quickTrackSwapInput" type="text"
-                                    placeholder="Paste 36-char order UUID..."
-                                    class="flex-1 bg-transparent border-b border-line-3 focus:border-brand py-1.5 px-1 text-xs sm:text-sm font-mono placeholder:font-sans text-ink placeholder-ink-5 focus:outline-none transition" />
-                                <button type="submit"
-                                    class="px-3 py-1.5 text-xs font-medium text-ink hover:bg-brand hover:text-white hover:border-brand rounded-full border border-line-3 transition cursor-pointer">
-                                    Lookup &rarr;
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
-                </div>
-
-                <!-- Right Column: Focused, Dark Financial Swap Terminal -->
-                <div class="lg:col-span-7">
-                    <div id="swapTerminalApp" class="bg-surface text-ink border border-line rounded-2xl p-6 sm:p-8 shadow-2xl relative">
-
-                        <!-- Terminal Title & Tactical Slippage Switch -->
-                        <div class="flex flex-wrap items-center justify-between gap-4 pb-5 mb-5 border-b border-line">
-                            <div>
-                                <div>
-                                    <h2 class="text-xl font-semibold tracking-tight text-ink font-heading">Swap</h2>
-                                </div>
-                                <p class="text-xs text-ink-4 mt-0.5 font-normal">NEAR Intents solver routing with locked minimum output floor</p>
-                            </div>
-
-                            <!-- Slippage Segmented Control -->
-                            <div class="flex items-center gap-0.5 bg-well border border-line rounded-full p-1 text-xs">
-                                <span class="text-ink-4 pl-2.5 pr-1 text-xs font-medium">Slippage</span>
-                                <button type="button" data-slippage-bps="50"
-                                    class="slippage-btn px-3 py-1 rounded-full text-ink-3 hover:text-ink transition text-xs font-medium tabular-nums cursor-pointer">0.5%</button>
-                                <button type="button" data-slippage-bps="100"
-                                    class="slippage-btn px-3 py-1 rounded-full bg-ink text-canvas font-semibold text-xs tabular-nums cursor-pointer">1.0%</button>
-                                <button type="button" data-slippage-bps="200"
-                                    class="slippage-btn px-3 py-1 rounded-full text-ink-3 hover:text-ink transition text-xs font-medium tabular-nums cursor-pointer">2.0%</button>
-                            </div>
-                        </div>
-
-                        <!-- Source Asset Input Block -->
-                        <div class="bg-well border border-transparent hover:border-line-2 transition rounded-2xl p-4 sm:p-5 space-y-3">
-                            <div class="flex items-center justify-between text-xs text-ink-4">
-                                <span class="font-medium text-ink-2">You Pay</span>
-                                <span id="sourceAssetPriceLabel" class="tabular-nums text-xs text-ink-4"></span>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                                <div class="sm:col-span-6 flex flex-col gap-2">
-                                    <label for="sourceNetworkSelect" class="sr-only">Source Network</label>
-                                    <select id="sourceNetworkSelect"
-                                        class="w-full bg-field border border-line-2 rounded-lg px-3 py-2 text-xs text-ink-1 focus:outline-none focus:border-brand font-medium">
-                                        <option value="">Loading networks...</option>
-                                    </select>
-                                    <label for="sourceAssetSelect" class="sr-only">Source Asset</label>
-                                    <select id="sourceAssetSelect"
-                                        class="w-full bg-field border border-line-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink focus:outline-none focus:border-brand">
-                                        <option value="">Select token...</option>
-                                    </select>
-                                </div>
-
-                                <div class="sm:col-span-6 text-right">
-                                    <label for="swapAmountInput" class="sr-only">Input Amount</label>
-                                    <input id="swapAmountInput" type="text" inputmode="decimal" value="1"
-                                        placeholder="0.00"
-                                        class="w-full bg-transparent text-right text-2xl sm:text-3xl tabular-nums text-ink placeholder-ink-5 focus:outline-none" />
-                                    <div id="amountInUsdEstimate" class="text-right text-xs tabular-nums text-ink-4 mt-1"></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Minimal Route Flip Action -->
-                        <div class="flex justify-center -my-3 relative z-10">
-                            <button id="flipSwapDirectionBtn" type="button" aria-label="Reverse swap direction"
-                                class="w-8 h-8 rounded-full bg-field hover:bg-field-hover border border-line-2 text-ink-2 hover:text-ink flex items-center justify-center text-sm shadow-md transition cursor-pointer">
-                                <ion-icon name="swap-vertical-outline"></ion-icon>
-                            </button>
-                        </div>
-
-                        <!-- Destination Asset Input Block -->
-                        <div class="bg-well border border-transparent hover:border-line-2 transition rounded-2xl p-4 sm:p-5 space-y-3">
-                            <div class="flex items-center justify-between text-xs text-ink-4">
-                                <span class="font-medium text-ink-2">You Receive (Estimated)</span>
-                                <span id="destAssetPriceLabel" class="tabular-nums text-xs text-ink-4"></span>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                                <div class="sm:col-span-6 flex flex-col gap-2">
-                                    <label for="destNetworkSelect" class="sr-only">Destination Network</label>
-                                    <select id="destNetworkSelect"
-                                        class="w-full bg-field border border-line-2 rounded-lg px-3 py-2 text-xs text-ink-1 focus:outline-none focus:border-brand font-medium">
-                                        <option value="">Loading networks...</option>
-                                    </select>
-                                    <label for="destAssetSelect" class="sr-only">Destination Asset</label>
-                                    <select id="destAssetSelect"
-                                        class="w-full bg-field border border-line-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink focus:outline-none focus:border-brand">
-                                        <option value="">Select token...</option>
-                                    </select>
-                                </div>
-
-                                <div class="sm:col-span-6 text-right">
-                                    <label for="estimatedOutputInput" class="sr-only">Estimated Output Amount</label>
-                                    <input id="estimatedOutputInput" type="text" readonly placeholder="0.00"
-                                        class="w-full bg-transparent text-right text-2xl sm:text-3xl tabular-nums text-emerald-400 placeholder-ink-5 focus:outline-none" />
-                                    <div id="amountOutUsdEstimate" class="text-right text-xs tabular-nums text-ink-4 mt-1"></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Address Specifications (Integrated cleanly without box-nesting) -->
-                        <div class="mt-5 pt-5 border-t border-line space-y-4 text-xs">
-                            <!-- Destination Address -->
-                            <div>
-                                <div class="flex items-center justify-between mb-1.5">
-                                    <label for="recipientAddressInput" class="text-ink-2 font-medium">
-                                        Destination Recipient (<span id="recipientNetworkLabel" class="text-ink tabular-nums">Destination Chain</span>)
-                                    </label>
-                                    <div class="flex items-center gap-2">
-                                        <span id="recipientValidationBadge" class="tabular-nums text-xs"></span>
-                                        <button type="button" data-copy-target="#recipientAddressInput"
-                                            class="text-ink hover:text-ink-1 transition text-[11px] tabular-nums inline-flex items-center gap-1 cursor-pointer"
-                                            title="Copy Destination Recipient Address">
-                                            <ion-icon name="copy-outline" class="text-ink text-xs"></ion-icon>
-                                            <span class="text-ink">Copy</span>
-                                        </button>
-                                    </div>
-                                </div>
-                                <input id="recipientAddressInput" type="text"
-                                    placeholder="Enter destination wallet address"
-                                    class="w-full bg-well border border-line rounded-lg px-3 py-2.5 text-xs sm:text-sm text-ink font-mono placeholder:font-sans placeholder-ink-5 focus:outline-none focus:border-brand selection:bg-brand selection:text-white" />
-                            </div>
-
-                            <!-- Optional Memo / Destination Tag -->
-                            <div id="recipientMemoContainer" class="hidden">
-                                <label for="recipientMemoInput" class="block text-ink-2 font-medium mb-1.5">
-                                    Destination Memo / Tag (Mandatory for exchange deposits)
-                                </label>
-                                <input id="recipientMemoInput" type="text"
-                                    placeholder="Required memo or numeric tag"
-                                    class="w-full bg-well border border-line rounded-lg px-3 py-2 text-xs text-ink font-mono placeholder:font-sans placeholder-ink-5 focus:outline-none focus:border-brand selection:bg-brand selection:text-white" />
-                            </div>
-
-                            <!-- Origin Refund Address -->
-                            <div>
-                                <div class="flex items-center justify-between mb-1.5">
-                                    <label for="refundAddressInput" class="text-ink-2 font-medium">
-                                        Origin Refund Address (<span id="refundNetworkLabel" class="text-ink tabular-nums">Source Chain</span>)
-                                    </label>
-                                    <div class="flex items-center gap-2">
-                                        <button type="button" id="useConnectedWalletForRefundBtn"
-                                            class="hidden text-ink-2 hover:text-ink underline cursor-pointer tabular-nums">
-                                            Use Connected Wallet
-                                        </button>
-                                        <button type="button" data-copy-target="#refundAddressInput"
-                                            class="text-ink hover:text-ink-1 transition text-[11px] tabular-nums inline-flex items-center gap-1 cursor-pointer"
-                                            title="Copy Origin Refund Address">
-                                            <ion-icon name="copy-outline" class="text-ink text-xs"></ion-icon>
-                                            <span class="text-ink">Copy</span>
-                                        </button>
-                                    </div>
-                                </div>
-                                <input id="refundAddressInput" type="text"
-                                    placeholder="Source address for automatic refund protection"
-                                    class="w-full bg-well border border-line rounded-lg px-3 py-2.5 text-xs sm:text-sm text-ink font-mono placeholder:font-sans placeholder-ink-5 focus:outline-none focus:border-brand selection:bg-brand selection:text-white" />
-                                <p id="refundValidationMessage" class="text-[11px] text-ink-4 mt-1 tabular-nums">
-                                    Origin refund target if solver order exceeds slippage or expiration window.
-                                </p>
-                            </div>
-                        </div>
-
-                        <!-- Live Quote Line-Item Breakdown (Financial Receipt Style) -->
-                        <div id="quoteDetailsCard" class="hidden mt-5 p-4 rounded-2xl bg-well border border-line text-xs space-y-2.5 tabular-nums">
-                            <div class="flex items-center justify-between text-ink-5">
-                                <span>Execution Provider</span>
-                                <span id="quoteProviderBadge" class="text-ink font-medium"></span>
-                            </div>
-                            <div class="flex items-center justify-between text-ink-5">
-                                <span>Exchange Rate</span>
-                                <span id="quoteRateText" class="text-ink"></span>
-                            </div>
-                            <div class="flex items-center justify-between text-ink-5">
-                                <span>Guaranteed Output Floor</span>
-                                <span id="quoteMinOutText" class="text-emerald-400 font-medium"></span>
-                            </div>
-                            <div class="flex items-center justify-between text-ink-5">
-                                <span>Platform Fee (Planned)</span>
-                                <span id="quoteFeeText" class="text-ink"></span>
-                            </div>
-                            <div class="flex items-center justify-between text-ink-5">
-                                <span>Estimated Settlement Time</span>
-                                <span id="quoteEtaText" class="text-ink"></span>
-                            </div>
-                        </div>
-
-                        <!-- Error Banner Alert -->
-                        <div id="swapErrorBanner" class="hidden mt-4 p-3 rounded-lg bg-rose-950/80 border border-rose-800 text-xs text-rose-200 tabular-nums"></div>
-
-                        <!-- Action Execution Buttons -->
-                        <div class="mt-6 flex flex-col sm:flex-row gap-3">
-                            <button id="refreshQuoteBtn" type="button"
-                                class="sm:w-1/3 py-4 px-4 rounded-full bg-field hover:bg-field-hover text-sm font-semibold text-ink-1 transition border border-line-2 cursor-pointer">
-                                Update Quote
-                            </button>
-                            <button id="initiateSwapBtn" type="button" disabled
-                                class="sm:w-2/3 py-4 px-6 btn-primary disabled:opacity-40 disabled:cursor-not-allowed text-sm sm:text-base font-semibold text-white transition cursor-pointer">
-                                Review &amp; Initiate Swap
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </section>
-
-    <!-- =======================================================================
-         SETTLEMENT COVERAGE & EXECUTION OVERVIEW
-         Compact overview with representative network strip & expandable directory
-         ======================================================================= -->
-    <section id="networks" class="py-12 sm:py-16 border-b border-line">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            
-            <!-- Top Narrative & Provider Summary -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-                <div class="lg:col-span-7">
-                    <span class="text-xs font-heading font-medium tracking-wide text-ink-3">01 / Settlement Coverage</span>
-                    <h2 class="text-3xl sm:text-[40px] leading-tight font-semibold text-ink font-heading mt-1.5 tracking-tight">
-                        Multi-Chain Coverage &amp; Provider Routing
-                    </h2>
-                    <p class="text-sm sm:text-base text-ink-2 mt-3 leading-relaxed font-normal">
-                        ZihuBridge routes cross-chain swaps through <strong>NEAR Intents</strong> as its initial execution provider. Network coverage and asset pairs are loaded dynamically from live provider catalogs. Available routes and execution liquidity depend on market maker participation at the time of order placement.
-                    </p>
-                </div>
-
-                <div class="lg:col-span-5 flex flex-col justify-between pt-1">
-                    <div class="p-4 rounded-2xl bg-surface-2 border border-line text-xs text-ink-2 space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <span class="text-ink-4">Execution Provider</span>
-                            <span class="font-medium text-ink">NEAR Intents</span>
-                        </div>
-                        <div class="flex items-center justify-between border-t border-line pt-2">
-                            <span class="text-ink-4">Catalog Coverage</span>
-                            <span class="font-medium text-ink">
-                                <span id="coverageNetworksCount">--</span> Chains &bull; <span id="coverageAssetsCount">--</span> Indexed Assets
-                            </span>
-                        </div>
-                        <div class="flex items-center justify-between border-t border-line pt-2">
-                            <span class="text-ink-4">Liquidity Model</span>
-                            <span class="text-ink-2">Dynamic solver routing (subject to quotes)</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Representative Networks Horizontal Strip -->
-            <div class="mt-8 pt-6 border-t border-line">
-                <div class="flex items-center justify-between mb-3 text-xs text-ink-4">
-                    <span>Representative Networks</span>
-                    <span class="hidden sm:inline">Select any network to set in terminal</span>
-                </div>
-                
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                    <button type="button" data-network-slug="ethereum" class="representative-net-btn p-3 rounded-lg bg-surface-2 hover:bg-field border border-line text-left transition cursor-pointer group">
-                        <div class="font-medium text-xs sm:text-sm text-ink group-hover:text-ink">Ethereum</div>
-                        <div class="text-[11px] text-ink-3 mt-0.5">EVM · Layer 1</div>
-                    </button>
-                    <button type="button" data-network-slug="arbitrum" class="representative-net-btn p-3 rounded-lg bg-surface-2 hover:bg-field border border-line text-left transition cursor-pointer group">
-                        <div class="font-medium text-xs sm:text-sm text-ink group-hover:text-ink">Arbitrum</div>
-                        <div class="text-[11px] text-ink-3 mt-0.5">EVM · Rollup</div>
-                    </button>
-                    <button type="button" data-network-slug="base" class="representative-net-btn p-3 rounded-lg bg-surface-2 hover:bg-field border border-line text-left transition cursor-pointer group">
-                        <div class="font-medium text-xs sm:text-sm text-ink group-hover:text-ink">Base</div>
-                        <div class="text-[11px] text-ink-3 mt-0.5">EVM · OP Stack</div>
-                    </button>
-                    <button type="button" data-network-slug="solana" class="representative-net-btn p-3 rounded-lg bg-surface-2 hover:bg-field border border-line text-left transition cursor-pointer group">
-                        <div class="font-medium text-xs sm:text-sm text-ink group-hover:text-ink">Solana</div>
-                        <div class="text-[11px] text-ink-3 mt-0.5">SVM · Non-EVM</div>
-                    </button>
-                    <button type="button" data-network-slug="stellar" class="representative-net-btn p-3 rounded-lg bg-surface-2 hover:bg-field border border-line text-left transition cursor-pointer group">
-                        <div class="font-medium text-xs sm:text-sm text-ink group-hover:text-ink">Stellar</div>
-                        <div class="text-[11px] text-ink-3 mt-0.5">Stellar Core</div>
-                    </button>
-                    <button type="button" data-network-slug="near" class="representative-net-btn p-3 rounded-lg bg-surface-2 hover:bg-field border border-line text-left transition cursor-pointer group">
-                        <div class="font-medium text-xs sm:text-sm text-ink group-hover:text-ink">NEAR</div>
-                        <div class="text-[11px] text-ink-3 mt-0.5">Settlement Hub</div>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Action & Expandable Full Directory Toggle -->
-            <div class="mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <button id="toggleNetworkDirectoryBtn" type="button"
-                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium text-ink bg-field hover:bg-brand hover:text-white hover:border-brand transition cursor-pointer border border-line-2">
-                    <span id="toggleNetworkDirectoryText">Explore Full Network Directory</span>
-                    <ion-icon name="chevron-down-outline" id="networkDirectoryChevron" class="text-xs transition-transform duration-200"></ion-icon>
-                </button>
-                <p class="text-xs text-ink-4">
-                    Route availability is resolved dynamically via solver liquidity. Not all pairs are guaranteed active liquidity.
+            <div class="text-center max-w-3xl mx-auto">
+                <h1 class="text-[36px] sm:text-[52px] lg:text-[60px] leading-[1.05] text-white">
+                    Swap crypto across chains
+                </h1>
+                <p class="mt-4 text-base sm:text-lg text-band-ink-2">
+                    Non-custodial cross-chain swaps for BTC, ETH, SOL, USDT and 100+ coins. No sign-up, no KYC. Your coins go straight to your wallet.
                 </p>
             </div>
 
-            <!-- Expandable Full Network Directory Panel (Uses Dynamic Provider Data) -->
-            <div id="fullNetworkDirectoryPanel" class="hidden mt-8 pt-8 border-t border-line">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <!-- ============================ EXCHANGE WIDGET ============================ -->
+            <div id="swapTerminalApp" class="card card-lift relative mt-10 max-w-[980px] mx-auto p-4 sm:p-6 text-ink">
+
+                <div class="flex flex-wrap items-center justify-between gap-3 px-1 pb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg font-heading font-semibold">Exchange</span>
+                        <span class="hidden sm:inline-flex items-center gap-1.5 text-xs text-ink-4">
+                            <span class="w-1.5 h-1.5 rounded-full bg-ok"></span> Live quotes
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-1 rounded-xl bg-surface-2 border border-line p-1 text-xs">
+                        <span class="text-ink-4 pl-2 pr-1 font-medium">Slippage</span>
+                        <button type="button" data-slippage-bps="50"
+                            class="slippage-btn px-3 py-1 rounded-full text-ink-3 hover:text-ink transition text-xs font-medium tabular-nums cursor-pointer">0.5%</button>
+                        <button type="button" data-slippage-bps="100"
+                            class="slippage-btn px-3 py-1 rounded-full bg-ink text-canvas font-semibold text-xs tabular-nums cursor-pointer">1.0%</button>
+                        <button type="button" data-slippage-bps="200"
+                            class="slippage-btn px-3 py-1 rounded-full text-ink-3 hover:text-ink transition text-xs font-medium tabular-nums cursor-pointer">2.0%</button>
+                    </div>
+                </div>
+
+                <!-- Send / Receive -->
+                <div class="relative grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3">
+
+                    <div class="swap-field p-4 sm:p-5">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="font-medium text-ink-3">You send</span>
+                            <span id="sourceAssetPriceLabel" class="tabular-nums text-xs text-ink-4"></span>
+                        </div>
+                        <label for="swapAmountInput" class="sr-only">Amount to send</label>
+                        <input id="swapAmountInput" type="text" inputmode="decimal" value="1" placeholder="0.00"
+                            class="mt-2 w-full bg-transparent text-ink placeholder-ink-5 focus:outline-none" />
+                        <div id="amountInUsdEstimate" class="text-xs tabular-nums text-ink-4 h-4"></div>
+                        <div class="mt-4 grid grid-cols-2 gap-2">
+                            <div>
+                                <label for="sourceNetworkSelect" class="block mb-1 px-1 text-[11px] font-medium uppercase tracking-wide text-ink-4">1. Network</label>
+                                <div class="relative">
+                                    <img id="sourceNetworkLogo" src="data:," alt="" class="coin coin-sm absolute left-3 top-1/2 -translate-y-1/2 hidden pointer-events-none" />
+                                    <select id="sourceNetworkSelect" aria-label="Send network" class="swap-select w-full pl-3 py-2.5 text-sm font-semibold focus:outline-none">
+                                        <option value="">Loading networks…</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="sourceAssetSelect" class="block mb-1 px-1 text-[11px] font-medium uppercase tracking-wide text-ink-4">2. Coin</label>
+                                <div class="relative">
+                                    <img id="sourceAssetLogo" src="data:," alt="" class="coin coin-sm absolute left-3 top-1/2 -translate-y-1/2 hidden pointer-events-none" />
+                                    <select id="sourceAssetSelect" aria-label="Coin to send" class="swap-select w-full pl-3 py-2.5 text-sm font-semibold focus:outline-none">
+                                        <option value="">Select coin</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="flipSwapDirectionBtn" type="button" aria-label="Reverse swap direction"
+                        class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-xl bg-brand text-white flex items-center justify-center shadow-lg shadow-brand/30 ring-4 ring-surface hover:bg-brand-hover transition cursor-pointer md:-rotate-90">
+                        <x-icon name="swap" :size="20" />
+                    </button>
+
+                    <div class="swap-field p-4 sm:p-5">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="font-medium text-ink-3">You get <span class="text-ink-5 font-normal">(estimated)</span></span>
+                            <span id="destAssetPriceLabel" class="tabular-nums text-xs text-ink-4"></span>
+                        </div>
+                        <label for="estimatedOutputInput" class="sr-only">Estimated amount you get</label>
+                        <input id="estimatedOutputInput" type="text" readonly placeholder="0.00"
+                            class="mt-2 w-full bg-transparent placeholder-ink-5 focus:outline-none" />
+                        <div id="amountOutUsdEstimate" class="text-xs tabular-nums text-ink-4 h-4"></div>
+                        <div class="mt-4 grid grid-cols-2 gap-2">
+                            <div>
+                                <label for="destNetworkSelect" class="block mb-1 px-1 text-[11px] font-medium uppercase tracking-wide text-ink-4">1. Network</label>
+                                <div class="relative">
+                                    <img id="destNetworkLogo" src="data:," alt="" class="coin coin-sm absolute left-3 top-1/2 -translate-y-1/2 hidden pointer-events-none" />
+                                    <select id="destNetworkSelect" aria-label="Receive network" class="swap-select w-full pl-3 py-2.5 text-sm font-semibold focus:outline-none">
+                                        <option value="">Loading networks…</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="destAssetSelect" class="block mb-1 px-1 text-[11px] font-medium uppercase tracking-wide text-ink-4">2. Coin</label>
+                                <div class="relative">
+                                    <img id="destAssetLogo" src="data:," alt="" class="coin coin-sm absolute left-3 top-1/2 -translate-y-1/2 hidden pointer-events-none" />
+                                    <select id="destAssetSelect" aria-label="Coin to get" class="swap-select w-full pl-3 py-2.5 text-sm font-semibold focus:outline-none">
+                                        <option value="">Select coin</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Addresses -->
+                <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                        <h3 class="text-base font-medium text-ink">Complete Supported Network Directory</h3>
-                        <p class="text-xs text-ink-2 mt-0.5">Live catalog loaded dynamically from the NEAR Intents solver provider.</p>
+                        <div class="flex items-center justify-between mb-1.5 px-1 text-sm">
+                            <label for="recipientAddressInput" class="font-medium text-ink-2">
+                                Your <span id="recipientNetworkLabel" class="text-ink">destination</span> address
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <span id="recipientValidationBadge" class="tabular-nums text-xs"></span>
+                                <button type="button" data-copy-target="#recipientAddressInput" title="Copy address"
+                                    class="text-ink-4 hover:text-ink transition text-xs inline-flex items-center gap-1 cursor-pointer">
+                                    <x-icon name="copy" :size="15" /><span>Copy</span>
+                                </button>
+                            </div>
+                        </div>
+                        <input id="recipientAddressInput" type="text" placeholder="Where should we send your coins?"
+                            class="swap-input w-full px-3.5 py-3 text-sm font-mono placeholder:font-sans placeholder-ink-5" />
+
+                        <div id="recipientMemoContainer" class="hidden mt-3">
+                            <label for="recipientMemoInput" class="block mb-1.5 px-1 text-sm font-medium text-ink-2">Memo / destination tag</label>
+                            <input id="recipientMemoInput" type="text" placeholder="Required by most exchanges"
+                                class="swap-input w-full px-3.5 py-2.5 text-sm font-mono placeholder:font-sans placeholder-ink-5" />
+                        </div>
                     </div>
-                    <span class="text-xs font-sans text-ink-3">Select any network to set in terminal</span>
-                </div>
-                
-                <div id="dynamicNetworksGrid">
-                    <!-- Populated dynamically via JS from /api/v1/networks -->
-                    <div class="py-6 text-center text-xs text-ink-4">
-                        Loading active network directory from execution provider...
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5 px-1 text-sm">
+                            <label for="refundAddressInput" class="font-medium text-ink-2">
+                                Refund address on <span id="refundNetworkLabel" class="text-ink">source chain</span>
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="useConnectedWalletForRefundBtn"
+                                    class="hidden text-brand hover:underline text-xs font-medium cursor-pointer">Use my wallet</button>
+                                <button type="button" data-copy-target="#refundAddressInput" title="Copy address"
+                                    class="text-ink-4 hover:text-ink transition text-xs inline-flex items-center gap-1 cursor-pointer">
+                                    <x-icon name="copy" :size="15" /><span>Copy</span>
+                                </button>
+                            </div>
+                        </div>
+                        <input id="refundAddressInput" type="text" placeholder="Used only if the swap can't be completed"
+                            class="swap-input w-full px-3.5 py-3 text-sm font-mono placeholder:font-sans placeholder-ink-5" />
+                        <p id="refundValidationMessage" class="mt-1.5 px-1 text-xs text-ink-4">
+                            If the price moves past your slippage or the quote expires, you get refunded here.
+                        </p>
                     </div>
                 </div>
+
+                <!-- Quote details -->
+                <div id="quoteDetailsCard" class="hidden mt-4 rounded-2xl bg-surface-2 border border-line p-4 text-sm tabular-nums">
+                    <dl class="grid grid-cols-2 md:grid-cols-5 gap-x-4 gap-y-3">
+                        <div><dt class="text-xs text-ink-4">Provider</dt><dd id="quoteProviderBadge" class="mt-0.5 font-medium text-ink"></dd></div>
+                        <div><dt class="text-xs text-ink-4">Rate</dt><dd id="quoteRateText" class="mt-0.5 text-ink"></dd></div>
+                        <div><dt class="text-xs text-ink-4">Guaranteed minimum</dt><dd id="quoteMinOutText" class="mt-0.5 font-semibold text-emerald-400"></dd></div>
+                        <div><dt class="text-xs text-ink-4">Platform fee</dt><dd id="quoteFeeText" class="mt-0.5 text-ink"></dd></div>
+                        <div><dt class="text-xs text-ink-4">Estimated time</dt><dd id="quoteEtaText" class="mt-0.5 text-ink"></dd></div>
+                    </dl>
+                </div>
+
+                <div id="swapErrorBanner" class="hidden mt-4 p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-sm text-rose-200"></div>
+
+                <div class="mt-5 flex flex-col-reverse sm:flex-row gap-2.5">
+                    <button id="refreshQuoteBtn" type="button" class="btn btn-soft h-14 px-6 text-sm sm:w-48">
+                        Refresh quote
+                    </button>
+                    <button id="initiateSwapBtn" type="button" disabled
+                        class="btn btn-primary h-14 flex-1 text-base disabled:opacity-50 disabled:cursor-not-allowed">
+                        Exchange now
+                    </button>
+                </div>
+
+                <p class="mt-3 text-center text-xs text-ink-4">
+                    By exchanging you agree to the <a href="{{ route('terms') }}" class="underline hover:text-ink">Terms of Service</a>.
+                </p>
             </div>
 
+            <!-- Trust strip -->
+            <ul class="mt-8 max-w-[980px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-3 text-sm text-band-ink-2">
+                <li class="flex items-center gap-2.5"><x-icon name="eye-off" class="text-cyan" /> No account needed</li>
+                <li class="flex items-center gap-2.5"><x-icon name="shield" class="text-cyan" /> Non-custodial</li>
+                <li class="flex items-center gap-2.5"><x-icon name="lock" class="text-cyan" /> Minimum locked in</li>
+                <li class="flex items-center gap-2.5"><x-icon name="refund" class="text-cyan" /> Automatic refunds</li>
+            </ul>
+        </div>
+    </section>
+@endsection
+
+@section('content')
+<main class="text-ink">
+
+    <!-- Stats + tracker -->
+    <section class="border-b border-line bg-surface">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <dl class="grid grid-cols-3 gap-6 sm:gap-12">
+                <div><dt class="text-xs text-ink-4">Networks</dt><dd class="text-2xl font-heading font-semibold tabular-nums"><span id="statActiveNetworks">--</span></dd></div>
+                <div><dt class="text-xs text-ink-4">Coins</dt><dd class="text-2xl font-heading font-semibold tabular-nums"><span id="statActiveAssets">--</span></dd></div>
+                <div><dt class="text-xs text-ink-4">Platform fee</dt><dd class="text-2xl font-heading font-semibold tabular-nums">1%</dd></div>
+            </dl>
+            <form id="quickTrackSwapForm" class="flex w-full lg:w-[460px] gap-2">
+                <label for="quickTrackSwapInput" class="sr-only">Exchange ID</label>
+                <div class="relative flex-1">
+                    <x-icon name="search" :size="18" class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-4" />
+                    <input id="quickTrackSwapInput" type="text" placeholder="Track an exchange: paste its ID"
+                        class="swap-input w-full pl-10 pr-3 py-3 text-sm font-mono placeholder:font-sans placeholder-ink-5" />
+                </div>
+                <button type="submit" class="btn btn-soft px-5 text-sm">Track</button>
+            </form>
         </div>
     </section>
 
-    <!-- =======================================================================
-         TOKEN DISCOVERY & CURATED ASSET DIRECTORY
-         Spacious, authentic asset index + project listing application prospectus
-         ======================================================================= -->
-    <section id="token-discovery" class="py-16 sm:py-24 border-b border-line bg-surface-2">
+    <!-- Popular routes -->
+    <section class="py-16 sm:py-24">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            
-            <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 pb-6 border-b border-line">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                <div>
+                    <div class="eyebrow">Popular routes</div>
+                    <h2 class="mt-2 text-3xl sm:text-4xl">Top pairs on ZihuBridge</h2>
+                </div>
+                <a href="#networks" class="text-sm font-medium text-brand hover:underline inline-flex items-center gap-1">All networks <x-icon name="arrow-right" :size="16" /></a>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                @foreach ([['Cross-chain', $pairs], ['Stellar, XRP & more', $pairs2]] as [$title, $list])
+                    <div>
+                        <h3 class="text-base font-semibold mb-3">{{ $title }}</h3>
+                        <ol class="card divide-y divide-line overflow-hidden">
+                            @foreach ($list as $i => [$from, $fromNet, $to, $toNet])
+                                <li>
+                                    <a href="#swapTerminalApp" class="flex items-center gap-3 px-4 py-3.5 hover:bg-surface-2 transition group">
+                                        <span class="w-5 text-xs tabular-nums text-ink-5">{{ $i + 1 }}</span>
+                                        <x-coin :symbol="$from" />
+                                        <span class="font-semibold">{{ $from }}</span>
+                                        <span class="ticker hidden sm:inline-flex">{{ $fromNet }}</span>
+                                        <x-icon name="arrow-right" :size="16" class="text-ink-5 mx-1" />
+                                        <x-coin :symbol="$to" />
+                                        <span class="font-semibold">{{ $to }}</span>
+                                        <span class="ticker hidden sm:inline-flex">{{ $toNet }}</span>
+                                        <x-icon name="chevron-down" :size="16" class="ml-auto -rotate-90 text-ink-5 group-hover:text-brand transition" />
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ol>
+                    </div>
+                @endforeach
+            </div>
+            <p class="mt-4 text-xs text-ink-4">Pairs depend on live solver liquidity. Pick any coin in the widget to get a real quote.</p>
+        </div>
+    </section>
+
+    <!-- Why ZihuBridge -->
+    <section class="py-16 sm:py-24 bg-surface border-y border-line">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl">
+                <div class="eyebrow">Why ZihuBridge</div>
+                <h2 class="mt-2 text-3xl sm:text-4xl">Built so you never hand over your coins</h2>
+            </div>
+            <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                @foreach ([
+                    ['shield', 'Non-custodial', 'Your coins never sit in our wallets', 'Each exchange gets its own deposit address. Solvers deliver straight to the address you choose.'],
+                    ['eye-off', 'Privacy', 'No sign-up required', 'No account, no email, no password. Paste an address and swap.'],
+                    ['route', 'Wide choice', '35+ networks in one place', 'Bitcoin, Ethereum and its L2s, Solana, Stellar, XRP Ledger, NEAR, TON, Tron and more.'],
+                    ['refund', 'Safety net', 'Refunds happen automatically', 'If an order can\'t be filled at your minimum, the deposit goes back to your refund address.'],
+                ] as [$icon, $tag, $title, $body])
+                    <article class="relative overflow-hidden rounded-[20px] border border-line bg-canvas p-6 sm:p-8">
+                        <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-brand-soft"></div>
+                        <div class="relative flex items-start justify-between gap-6">
+                            <div>
+                                <div class="text-xs font-semibold text-ink-4">{{ $tag }}</div>
+                                <h3 class="mt-2 text-xl">{{ $title }}</h3>
+                                <p class="mt-2 text-sm text-ink-3 leading-relaxed max-w-sm">{{ $body }}</p>
+                            </div>
+                            <div class="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-brand to-[#4F7BFF] text-white flex items-center justify-center shadow-lg shadow-brand/25">
+                                <x-icon :name="$icon" :size="28" />
+                            </div>
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="py-16 sm:py-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto">
+                <div class="eyebrow">How it works</div>
+                <h2 class="mt-2 text-3xl sm:text-4xl">Four steps, one deposit</h2>
+            </div>
+            <ol class="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                @foreach ([
+                    ['Choose your pair', 'Pick the coin and network you send, and the coin and network you want back.'],
+                    ['Add your address', 'Paste the wallet that should receive the coins, plus a refund address.'],
+                    ['Send the deposit', 'Send the exact amount to your one-time deposit address, or pay from a connected wallet.'],
+                    ['Receive your coins', 'Solvers fill the order and the coins land in your wallet. Track it any time.'],
+                ] as $i => [$t, $b])
+                    <li class="card p-6">
+                        <span class="step-num tabular-nums">{{ $i + 1 }}</span>
+                        <h3 class="mt-5 text-lg">{{ $t }}</h3>
+                        <p class="mt-2 text-sm text-ink-3 leading-relaxed">{{ $b }}</p>
+                    </li>
+                @endforeach
+            </ol>
+            <div class="mt-10 text-center">
+                <a href="#swapTerminalApp" class="btn btn-primary h-12 px-7 text-sm">Start an exchange <x-icon name="arrow-right" :size="18" /></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Networks -->
+    <section id="networks" class="py-16 sm:py-24 bg-surface border-y border-line">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
                 <div class="max-w-2xl">
-                    <span class="text-xs font-heading font-medium tracking-wide text-ink-3">02 / Platform Registry</span>
-                    <h2 class="text-3xl sm:text-[40px] leading-tight font-semibold text-ink font-heading mt-2 tracking-tight">
-                        Curated Asset Directory
-                    </h2>
-                    <p class="text-sm sm:text-base text-ink-2 mt-2 font-normal leading-relaxed">
-                        Verified assets indexed across live solver pools. Directory registration confirms smart contract provenance and chain compatibility; live swaps depend on active market maker quotes.
+                    <div class="eyebrow">Networks</div>
+                    <h2 class="mt-2 text-3xl sm:text-4xl">Supported networks</h2>
+                    <p class="mt-3 text-ink-3">
+                        Live catalog from NEAR Intents: <span class="font-semibold text-ink"><span id="coverageNetworksCount">--</span> networks</span> and
+                        <span class="font-semibold text-ink"><span id="coverageAssetsCount">--</span> coins</span>. Tap a network to use it in the widget.
                     </p>
                 </div>
-
-                <div class="text-xs text-ink-3 max-w-xs">
-                    Listing in the directory does not imply universal swap availability without active market maker liquidity.
-                </div>
+                <button id="toggleNetworkDirectoryBtn" type="button" class="btn btn-soft h-11 px-5 text-sm self-start lg:self-auto">
+                    <span id="toggleNetworkDirectoryText">Explore Full Network Directory</span>
+                    <span id="networkDirectoryChevron" class="inline-flex transition-transform duration-200"><x-icon name="chevron-down" :size="18" /></span>
+                </button>
             </div>
 
-            <!-- Spacious Asset Directory List (Replaces cramped table) -->
-            <div id="tokenDiscoveryTableBody" class="border-t border-line">
-                <!-- Static Initial High-Readability Rows (Enhanced via JS dynamically) -->
-                <div class="py-5 px-3 sm:px-4 border-b border-line flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-2/50 transition group">
-                    <div class="flex items-center gap-4">
-                        <div class="w-10 h-10 rounded-full bg-field border border-line-2 flex items-center justify-center font-semibold text-sm text-ink">
-                            ETH
-                        </div>
-                        <div>
-                            <div class="text-base font-semibold text-ink group-hover:text-ink">
-                                Ethereum
-                                <span class="text-xs tabular-nums font-normal text-ink-3 ml-1.5">ETH</span>
-                            </div>
-                            <div class="text-xs text-ink-2 mt-0.5">Ethereum (EVM) · Native Asset</div>
-                        </div>
-                    </div>
-                    
-                    <div class="flex flex-wrap items-center justify-between md:justify-end gap-6 text-sm">
-                        <div class="text-left md:text-right">
-                            <div class="text-xs text-ink-4">Reference Price</div>
-                            <div class="tabular-nums text-sm font-medium text-ink">Market Oracle Rate</div>
-                        </div>
-
-                        <div class="text-left md:text-right">
-                            <div class="text-xs text-ink-4">Route Availability</div>
-                            <div class="inline-flex items-center text-xs text-emerald-300 font-medium">
-                                Active Solver Route
-                            </div>
-                        </div>
-
-                        <a href="#swapTerminalApp" class="px-4 py-2 text-xs font-medium text-ink bg-field hover:bg-brand hover:text-white hover:border-brand rounded-full border border-line-2 transition cursor-pointer">
-                            Select in Swap &rarr;
-                        </a>
-                    </div>
-                </div>
-
-                <div class="py-5 px-3 sm:px-4 border-b border-line flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-2/50 transition group">
-                    <div class="flex items-center gap-4">
-                        <div class="w-10 h-10 rounded-full bg-field border border-line-2 flex items-center justify-center font-semibold text-sm text-ink">
-                            USDC
-                        </div>
-                        <div>
-                            <div class="text-base font-semibold text-ink group-hover:text-ink">
-                                USD Coin
-                                <span class="text-xs tabular-nums font-normal text-ink-3 ml-1.5">USDC</span>
-                            </div>
-                            <div class="text-xs text-ink-2 mt-0.5">Arbitrum, Base, Ethereum, Solana · Stablecoin</div>
-                        </div>
-                    </div>
-                    
-                    <div class="flex flex-wrap items-center justify-between md:justify-end gap-6 text-sm">
-                        <div class="text-left md:text-right">
-                            <div class="text-xs text-ink-4">Reference Price</div>
-                            <div class="tabular-nums text-sm font-medium text-ink">$1.0000</div>
-                        </div>
-
-                        <div class="text-left md:text-right">
-                            <div class="text-xs text-ink-4">Route Availability</div>
-                            <div class="inline-flex items-center text-xs text-emerald-300 font-medium">
-                                Active Solver Route
-                            </div>
-                        </div>
-
-                        <a href="#swapTerminalApp" class="px-4 py-2 text-xs font-medium text-ink bg-field hover:bg-brand hover:text-white hover:border-brand rounded-full border border-line-2 transition cursor-pointer">
-                            Select in Swap &rarr;
-                        </a>
-                    </div>
-                </div>
-
-                <div class="py-5 px-3 sm:px-4 border-b border-line flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-2/50 transition group">
-                    <div class="flex items-center gap-4">
-                        <div class="w-10 h-10 rounded-full bg-field border border-line-2 flex items-center justify-center font-semibold text-sm text-ink">
-                            SOL
-                        </div>
-                        <div>
-                            <div class="text-base font-semibold text-ink group-hover:text-ink">
-                                Solana
-                                <span class="text-xs tabular-nums font-normal text-ink-3 ml-1.5">SOL</span>
-                            </div>
-                            <div class="text-xs text-ink-2 mt-0.5">Solana (SVM) · Native Asset</div>
-                        </div>
-                    </div>
-                    
-                    <div class="flex flex-wrap items-center justify-between md:justify-end gap-6 text-sm">
-                        <div class="text-left md:text-right">
-                            <div class="text-xs text-ink-4">Reference Price</div>
-                            <div class="tabular-nums text-sm font-medium text-ink">Market Oracle Rate</div>
-                        </div>
-
-                        <div class="text-left md:text-right">
-                            <div class="text-xs text-ink-4">Route Availability</div>
-                            <div class="inline-flex items-center text-xs text-emerald-300 font-medium">
-                                Active Solver Route
-                            </div>
-                        </div>
-
-                        <a href="#swapTerminalApp" class="px-4 py-2 text-xs font-medium text-ink bg-field hover:bg-brand hover:text-white hover:border-brand rounded-full border border-line-2 transition cursor-pointer">
-                            Select in Swap &rarr;
-                        </a>
-                    </div>
-                </div>
-
-                <div class="py-5 px-3 sm:px-4 border-b border-line flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-2/50 transition group">
-                    <div class="flex items-center gap-4">
-                        <div class="w-10 h-10 rounded-full bg-field border border-line-2 flex items-center justify-center font-semibold text-sm text-ink">
-                            NEAR
-                        </div>
-                        <div>
-                            <div class="text-base font-semibold text-ink group-hover:text-ink">
-                                NEAR Protocol
-                                <span class="text-xs tabular-nums font-normal text-ink-3 ml-1.5">WNEAR / NEAR</span>
-                            </div>
-                            <div class="text-xs text-ink-2 mt-0.5">NEAR Sharded PoS · Native Settlement Asset</div>
-                        </div>
-                    </div>
-                    
-                    <div class="flex flex-wrap items-center justify-between md:justify-end gap-6 text-sm">
-                        <div class="text-left md:text-right">
-                            <div class="text-xs text-ink-4">Reference Price</div>
-                            <div class="tabular-nums text-sm font-medium text-ink">Market Oracle Rate</div>
-                        </div>
-
-                        <div class="text-left md:text-right">
-                            <div class="text-xs text-ink-4">Route Availability</div>
-                            <div class="inline-flex items-center text-xs text-emerald-300 font-medium">
-                                Active Solver Route
-                            </div>
-                        </div>
-
-                        <a href="#swapTerminalApp" class="px-4 py-2 text-xs font-medium text-ink bg-field hover:bg-brand hover:text-white hover:border-brand rounded-full border border-line-2 transition cursor-pointer">
-                            Select in Swap &rarr;
-                        </a>
-                    </div>
-                </div>
+            <div class="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                @foreach ([['ethereum', 'Ethereum', 'ETH', 'EVM', 'eth'], ['arbitrum', 'Arbitrum', 'ARB', 'EVM rollup', 'arb'], ['base', 'Base', 'ETH', 'EVM rollup', 'base'], ['solana', 'Solana', 'SOL', 'SVM', 'sol'], ['stellar', 'Stellar', 'XLM', 'Stellar', 'stellar'], ['near', 'NEAR', 'NEAR', 'NEAR', 'near']] as [$slug, $name, $sym, $fam, $netIcon])
+                    <button type="button" data-network-slug="{{ $slug }}"
+                        class="representative-net-btn card p-4 text-left hover:border-brand transition cursor-pointer flex items-center gap-3">
+                        <x-coin :symbol="$sym" :network="$netIcon" size="coin-lg" />
+                        <span>
+                            <span class="block font-semibold text-sm">{{ $name }}</span>
+                            <span class="block text-xs text-ink-4">{{ $fam }}</span>
+                        </span>
+                    </button>
+                @endforeach
             </div>
 
-            <!-- Project Listing Application Prospectus (Editorial Feature Block) -->
-            <div class="mt-14 pt-10 border-t border-line grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                <div class="lg:col-span-5">
-                    <span class="text-xs font-heading font-medium tracking-wide text-ink-3">Token Issuers &amp; Protocols</span>
-                    <h3 class="text-xl font-normal text-ink font-heading mt-1">Listing on ZihuBridge</h3>
-                    <p class="text-sm text-ink-2 mt-3 leading-relaxed">
-                        We are opening applications for token teams seeking verified cross-chain visibility. Projects gain multi-chain exposure without the smart contract risk of locked bridge pools.
-                    </p>
-                    <div class="mt-6">
-                        <a href="{{ route('contact') }}"
-                            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-brand text-white text-xs sm:text-sm font-medium hover:bg-brand-hover transition cursor-pointer">
-                            <span>Submit Token for Listing</span>
-                            <ion-icon name="arrow-forward-outline" class="text-xs"></ion-icon>
-                        </a>
-                    </div>
-                </div>
-
-                <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs text-ink-2">
-                    <div>
-                        <div class="font-medium text-ink text-sm mb-1.5">01 / Provenance</div>
-                        <p class="leading-relaxed">Verification of smart contract source code, deployment provenance, and underlying chain compatibility.</p>
-                    </div>
-                    <div>
-                        <div class="font-medium text-ink text-sm mb-1.5">02 / Oracle Feeds</div>
-                        <p class="leading-relaxed">Integration with reference price feeds to ensure reliable USD conversion metrics in the directory.</p>
-                    </div>
-                    <div>
-                        <div class="font-medium text-ink text-sm mb-1.5">03 / Solver Routing</div>
-                        <p class="leading-relaxed">Coordination with independent market makers on NEAR Intents to establish active quote liquidity.</p>
-                    </div>
+            <div id="fullNetworkDirectoryPanel" class="hidden mt-8">
+                <div id="dynamicNetworksGrid">
+                    <div class="py-8 text-center text-sm text-ink-4">Loading networks…</div>
                 </div>
             </div>
-
         </div>
     </section>
 
-    <!-- =======================================================================
-         TRUST, SETTLEMENT ARCHITECTURE & TRANSPARENCY
-         Editorial treatise explaining non-custodial mechanics (No repeated cards)
-         ======================================================================= -->
-    <section class="py-16 sm:py-24 border-b border-line">
+    <!-- Coins -->
+    <section id="token-discovery" class="py-16 sm:py-24">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-                
-                <!-- Left Title Column -->
-                <div class="lg:col-span-5">
-                    <span class="text-xs font-heading font-medium tracking-wide text-ink-3">03 / Architecture &amp; Custody</span>
-                    <h2 class="text-3xl sm:text-[40px] leading-tight font-semibold text-ink font-heading mt-2 tracking-tight">
-                        How ZihuBridge Eliminates Bridge Custody Risk
-                    </h2>
-                    <p class="text-sm sm:text-base text-ink-2 mt-4 leading-relaxed font-normal">
-                        Traditional cross-chain bridges pool hundreds of millions into monolithic smart contracts—creating vulnerable honeypots. ZihuBridge discards locked bridge contracts in favor of competitive intent solvers.
-                    </p>
-
-                    <div class="mt-8 p-5 rounded-2xl bg-surface-2 border border-line text-xs text-ink-2 space-y-2">
-                        <div class="font-medium text-ink text-sm">Transparent Economic Terms:</div>
-                        <p class="leading-relaxed">
-                            Planned 1.0% protocol platform fee on completed swaps. Network gas fees are native to respective blockchains. Swaps are fulfilled by independent market makers in the NEAR Intents network.
-                        </p>
-                    </div>
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                <div class="max-w-2xl">
+                    <div class="eyebrow">Coins</div>
+                    <h2 class="mt-2 text-3xl sm:text-4xl">Listed coins</h2>
+                    <p class="mt-3 text-ink-3">Verified assets from the live catalog. Availability still depends on solver quotes.</p>
                 </div>
-
-                <!-- Right Narrative Column (Unboxed, Line-Divided Tenets) -->
-                <div class="lg:col-span-7 space-y-8">
-                    
-                    <div class="pb-8 border-b border-line">
-                        <div class="text-xs font-heading font-medium tracking-wide text-ink-3 mb-1">01 / Non-Custodial Model</div>
-                        <h3 class="text-lg font-medium text-ink font-heading">Zero Custody Risk</h3>
-                        <p class="text-sm text-ink-2 mt-2 leading-relaxed">
-                            ZihuBridge never controls your private keys, maintains omnibus custodian wallets, or holds speculative reserves. Funds transfer from your own wallet directly to a deterministic, single-use intent deposit address.
-                        </p>
-                    </div>
-
-                    <div class="pb-8 border-b border-line">
-                        <div class="text-xs font-heading font-medium tracking-wide text-ink-3 mb-1">02 / Execution Layer</div>
-                        <h3 class="text-lg font-medium text-ink font-heading">NEAR Intents Solver Network</h3>
-                        <p class="text-sm text-ink-2 mt-2 leading-relaxed">
-                            When you request a quote, independent market makers compete off-chain to deliver the best exchange rate. Solvers take on the cross-chain transit risk and deliver native assets directly into your recipient wallet.
-                        </p>
-                    </div>
-
-                    <div class="pb-8 border-b border-line">
-                        <div class="text-xs font-heading font-medium tracking-wide text-ink-3 mb-1">03 / Slippage Enforcement</div>
-                        <h3 class="text-lg font-medium text-ink font-heading">Guaranteed Minimum Output Floor</h3>
-                        <p class="text-sm text-ink-2 mt-2 leading-relaxed">
-                            Every quote locks in a mathematical minimum output threshold (<code class="font-mono text-xs text-ink">min_amount_out</code>). If market conditions deteriorate during execution, solvers are cryptographically barred from finalizing below your signed threshold.
-                        </p>
-                    </div>
-
-                    <div>
-                        <div class="text-xs font-heading font-medium tracking-wide text-ink-3 mb-1">04 / Failed Order Protection</div>
-                        <h3 class="text-lg font-medium text-ink font-heading">Automated Origin-Chain Refunds</h3>
-                        <p class="text-sm text-ink-2 mt-2 leading-relaxed">
-                            If a solver fails to settle within the designated quote window, the protocol returns your original deposit directly back to your designated source-chain refund address. Your assets are never trapped in an unresponsive bridge.
-                        </p>
-                    </div>
-
-                </div>
-
             </div>
 
+            <div id="tokenDiscoveryTableBody" class="card divide-y divide-line overflow-hidden">
+                @foreach ([['ETH', 'Ethereum', 'Ethereum · Native'], ['USDC', 'USD Coin', 'Ethereum, Arbitrum, Base, Solana · Stablecoin'], ['SOL', 'Solana', 'Solana · Native'], ['BTC', 'Bitcoin', 'Bitcoin · Native']] as [$sym, $name, $meta])
+                    <div class="flex items-center gap-4 px-4 sm:px-5 py-4">
+                        <x-coin :symbol="$sym" size="coin-lg" />
+                        <div class="min-w-0 flex-1">
+                            <div class="font-semibold">{{ $name }} <span class="ml-1 text-xs font-medium text-ink-4">{{ $sym }}</span></div>
+                            <div class="text-xs text-ink-4 truncate">{{ $meta }}</div>
+                        </div>
+                        <a href="#swapTerminalApp" class="btn btn-soft h-9 px-4 text-xs">Swap</a>
+                    </div>
+                @endforeach
+            </div>
+
+            <!-- Listing CTA -->
+            <div class="band mt-12 rounded-[24px] p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+                <div class="max-w-xl">
+                    <div class="eyebrow">For token teams</div>
+                    <h3 class="mt-2 text-2xl sm:text-3xl text-white">List your token on ZihuBridge</h3>
+                    <p class="mt-3 text-band-ink-2">Get cross-chain reach without locking liquidity in a bridge. We review contract provenance, price feeds and solver routing.</p>
+                </div>
+                <a href="{{ route('contact') }}" class="btn bg-white text-band hover:bg-white/90 h-12 px-6 text-sm shrink-0">Apply for listing <x-icon name="arrow-right" :size="18" /></a>
+            </div>
         </div>
     </section>
 
+    <!-- FAQ -->
+    <section class="py-16 sm:py-24 bg-surface border-t border-line">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <div class="eyebrow">FAQ</div>
+                <h2 class="mt-2 text-3xl sm:text-4xl">Questions, answered</h2>
+            </div>
+            <div class="faq mt-10 space-y-3">
+                @foreach ([
+                    ['Do I need an account?', 'No. Pick your pair, paste your address and send the deposit. There is no sign-up and no KYC on our side.'],
+                    ['Does ZihuBridge hold my funds?', 'No. Each exchange uses a one-time deposit address from the NEAR Intents network, and solvers deliver directly to your wallet.'],
+                    ['What if the price moves?', 'Every quote locks a guaranteed minimum based on your slippage. If a solver cannot meet it, the order is not filled and your deposit is refunded.'],
+                    ['How long does an exchange take?', 'Most finish in a few minutes. It depends on confirmation times of the networks involved. The widget shows an estimate with each quote.'],
+                    ['What are the fees?', 'A planned 1% platform fee plus solver fees, all included in the quote you see. Network gas on the sending side is paid from your wallet.'],
+                    ['How do I track my exchange?', 'Paste the exchange ID from your order page into the tracker above, or open Track & history.'],
+                ] as [$q, $a])
+                    <details class="card px-5 sm:px-6">
+                        <summary class="flex items-center justify-between gap-4 py-5 font-semibold">
+                            {{ $q }}
+                            <span class="faq-plus w-8 h-8 shrink-0 rounded-lg bg-surface-2 text-ink-3 flex items-center justify-center text-lg leading-none">+</span>
+                        </summary>
+                        <p class="pb-5 -mt-1 text-sm text-ink-3 leading-relaxed">{{ $a }}</p>
+                    </details>
+                @endforeach
+            </div>
+        </div>
+    </section>
 </main>
 @endsection

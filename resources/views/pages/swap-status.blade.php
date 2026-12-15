@@ -1,5 +1,9 @@
 @extends('layout.master')
 
+@section('title', 'Exchange Status')
+@section('description', 'Live status of your ZihuBridge cross-chain swap.')
+@section('robots', 'noindex, nofollow')
+
 @section('content')
 <main class="min-h-screen text-ink antialiased py-12 md:py-20 px-4 sm:px-6 lg:px-8"
     id="swapStatusPage"
@@ -13,7 +17,7 @@
                     <span class="font-heading font-medium">Swap Order UUID:</span>
                     <code id="swapUuidText" class="text-ink font-mono font-medium">{{ $order->swap_uuid }}</code>
                     <button type="button" data-copy-target="#swapUuidText" class="text-ink-3 hover:text-ink cursor-pointer" title="Copy Swap UUID">
-                        <ion-icon name="copy-outline"></ion-icon>
+                        <x-icon name="copy" :size="16" />
                     </button>
                 </div>
                 <h1 id="swapStatusHeading" class="text-xl md:text-2xl font-heading font-semibold text-ink mt-1.5">
@@ -65,7 +69,7 @@
                         <span class="text-ink-4 block text-[11px] uppercase tracking-wider font-sans">Recipient Address:</span>
                         <button type="button" data-copy-target="#recipientAddressText"
                             class="text-ink-2 hover:text-ink text-[11px] font-sans inline-flex items-center gap-1 cursor-pointer">
-                            <ion-icon name="copy-outline"></ion-icon>
+                            <x-icon name="copy" :size="16" />
                             <span>Copy</span>
                         </button>
                     </div>
@@ -111,7 +115,7 @@
                         <div class="flex items-center gap-2 bg-surface-2 border border-line-2 rounded-lg p-3">
                             <code id="depositAddressValue" class="text-xs md:text-sm text-ink font-mono break-all flex-1">{{ $order->deposit_address }}</code>
                             <button type="button" data-copy-target="#depositAddressValue"
-                                class="px-3 py-1.5 rounded-full bg-brand hover:bg-brand-hover text-xs font-heading font-medium text-white cursor-pointer transition">
+                                class="px-3 py-1.5 rounded-xl bg-brand hover:bg-brand-hover text-xs font-heading font-medium text-white cursor-pointer transition">
                                 Copy
                             </button>
                         </div>
@@ -138,8 +142,8 @@
                     <!-- One-Click Connected Wallet Sign & Send -->
                     <div class="pt-2 flex flex-col sm:flex-row gap-3">
                         <button id="payWithConnectedWalletBtn" type="button"
-                            class="flex-1 py-3 px-4 rounded-full bg-brand hover:bg-brand-hover text-xs md:text-sm font-heading font-semibold text-white transition cursor-pointer flex items-center justify-center gap-2">
-                            <ion-icon name="wallet-outline" class="text-base"></ion-icon>
+                            class="flex-1 py-3 px-4 rounded-xl bg-brand hover:bg-brand-hover text-xs md:text-sm font-heading font-semibold text-white transition cursor-pointer flex items-center justify-center gap-2">
+                            <x-icon name="wallet" :size="18" />
                             <span>Send Deposit with Connected Wallet</span>
                         </button>
                     </div>

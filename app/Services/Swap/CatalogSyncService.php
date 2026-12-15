@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class CatalogSyncService
@@ -25,7 +26,7 @@ class CatalogSyncService
     /**
      * Synchronize the supported networks and assets from the active execution provider(s).
      *
-     * @return array{providers_synced: int, networks_upserted: int, assets_upserted: int}
+     * @return array{providers_synced: int, networks_upserted: int, assets_upserted: int, failed: array<string, string>}
      */
     public function syncAllProviders(): array
     {
@@ -33,8 +34,18 @@ class CatalogSyncService
         $networksUpserted = 0;
         $assetsUpserted = 0;
 
-        foreach ($this->registry->all() as $providerService) {
-            $stats = $this->syncProvider($providerService);
+        $failed = [];
+
+        // One provider being down (e.g. NEAR 1Click HTTP 521) must not stop the others from syncing.
+        // Its existing catalog rows are left untouched.
+        foreach ($this->registry->all() as $slug => $providerService) {
+            try {
+                $stats = $this->syncProvider($providerService);
+            } catch (\Throwable $e) {
+                $failed[$slug] = $e->getMessage();
+                Log::warning("Catalog sync failed for provider {$slug}", ['error' => $e->getMessage()]);
+                continue;
+            }
             $providersSynced++;
             $networksUpserted += $stats['networks_upserted'];
             $assetsUpserted += $stats['assets_upserted'];
@@ -42,10 +53,15 @@ class CatalogSyncService
 
         Cache::forget(self::CACHE_KEY_NETWORKS);
 
+        if ($providersSynced === 0 && !empty($failed)) {
+            throw new \RuntimeException(implode(' | ', array_map(fn ($k, $v) => "{$k}: {$v}", array_keys($failed), $failed)));
+        }
+
         return [
             'providers_synced' => $providersSynced,
             'networks_upserted' => $networksUpserted,
             'assets_upserted' => $assetsUpserted,
+            'failed' => $failed,
         ];
     }
 
@@ -101,10 +117,14 @@ class CatalogSyncService
                     'display_name' => $assetDto->displayName,
                     'is_native' => $assetDto->isNative,
                     'decimals' => $assetDto->decimals,
-                    'current_price_usd' => $assetDto->priceUsd,
-                    'price_updated_at' => $assetDto->priceUpdatedAt ? Carbon::parse($assetDto->priceUpdatedAt) : $now,
                     'is_enabled' => true,
                 ];
+
+                // Providers without prices (e.g. Relay) must not wipe the price another provider set.
+                if ($assetDto->priceUsd !== null) {
+                    $attributes['current_price_usd'] = $assetDto->priceUsd;
+                    $attributes['price_updated_at'] = $assetDto->priceUpdatedAt ? Carbon::parse($assetDto->priceUpdatedAt) : $now;
+                }
 
                 // NEAR Intents /v0/tokens has no icon field. Use the provider icon if it ever sends one,
                 // otherwise a static symbol-based icon below. Never overwrite an existing logo (e.g. set in admin) with null.
@@ -121,8 +141,11 @@ class CatalogSyncService
                     $attributes
                 );
 
-                if (empty($cryptoAsset->logo_url)) {
-                    $cryptoAsset->forceFill(['logo_url' => self::symbolLogoUrl($assetDto->symbol)])->save();
+                // Fill missing logos, and replace the old third-party PNG links (most of them 404).
+                if (empty($cryptoAsset->logo_url) || self::isLegacyLogoUrl($cryptoAsset->logo_url)) {
+                    $logo = self::symbolLogoUrl($assetDto->symbol)
+                        ?? ($network->slug === 'near' ? $this->nearTokenIcon((string) $assetDto->contractOrIssuer, $assetDto->symbol) : null);
+                    $cryptoAsset->forceFill(['logo_url' => $logo])->save();
                 }
 
                 ProviderSupportedAsset::updateOrCreate(
@@ -143,6 +166,8 @@ class CatalogSyncService
                 $assetsCount++;
             }
 
+            $this->shareLogosAcrossChains();
+
             if (!empty($seenProviderAssetIds)) {
                 ProviderSupportedAsset::where('swap_provider_id', $providerModel->id)
                     ->whereNotIn('provider_asset_id', $seenProviderAssetIds)
@@ -157,13 +182,124 @@ class CatalogSyncService
     }
 
     /**
-     * Static symbol-based fallback icon (spothq/cryptocurrency-icons via jsDelivr).
+     * Self-hosted coin icon (public/assets/coins/{symbol}.svg), or null when we have none.
      */
-    public static function symbolLogoUrl(string $symbol): string
+    public static function symbolLogoUrl(string $symbol): ?string
     {
-        $clean = strtolower(preg_replace('/[^a-z0-9]/i', '', $symbol) ?: 'generic');
+        $key = self::symbolKey($symbol);
+        if ($key === '') {
+            return null;
+        }
 
-        return "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/{$clean}.png";
+        return file_exists(public_path("assets/coins/{$key}.svg")) ? "/assets/coins/{$key}.svg" : null;
+    }
+
+    /**
+     * "$WIF" -> wif, "USDC(DEPRECATED)" -> usdc, "XPL_" -> xpl, "wNEAR" -> near.
+     */
+    public static function symbolKey(string $symbol): string
+    {
+        $s = strtolower(trim($symbol));
+        $s = preg_replace('/\s*\(.*\)\s*$/', '', $s);
+        $s = rtrim(ltrim($s, '$'), '_');
+        $s = preg_replace('/\.e$/', '', $s);
+        $s = $s === 'wnear' ? 'near' : $s;
+
+        return preg_replace('/[^a-z0-9_-]/', '', $s) ?? '';
+    }
+
+    public static function isLegacyLogoUrl(?string $url): bool
+    {
+        return $url !== null && str_contains($url, 'cryptocurrency-icons');
+    }
+
+    /**
+     * NEAR fungible tokens carry their own icon in ft_metadata (usually a data: URI).
+     * It is saved once as public/assets/coins/{symbol}.svg and the local path is returned.
+     */
+    private function nearTokenIcon(string $contract, string $symbol): ?string
+    {
+        $key = self::symbolKey($symbol);
+        if ($key === '' || $contract === '' || !preg_match('/^[a-z0-9._-]{2,64}$/', $contract)) {
+            return null;
+        }
+
+        $icon = Cache::remember('near_ft_icon:v1:' . $contract, now()->addDays(7), function () use ($contract) {
+            try {
+                $res = Http::timeout(6)->post(config('services.near.rpc_url', 'https://free.rpc.fastnear.com'), [
+                    'jsonrpc' => '2.0',
+                    'id' => 'zb',
+                    'method' => 'query',
+                    'params' => [
+                        'request_type' => 'call_function',
+                        'finality' => 'final',
+                        'account_id' => $contract,
+                        'method_name' => 'ft_metadata',
+                        'args_base64' => base64_encode('{}'),
+                    ],
+                ]);
+                $bytes = $res->json('result.result');
+                if (!is_array($bytes)) {
+                    return '';
+                }
+                $meta = json_decode(implode(array_map('chr', $bytes)), true);
+
+                return is_array($meta) ? (string) ($meta['icon'] ?? '') : '';
+            } catch (\Throwable $e) {
+                Log::info('NEAR ft_metadata icon lookup failed', ['contract' => $contract, 'error' => $e->getMessage()]);
+
+                return '';
+            }
+        });
+
+        if (!preg_match('#^data:image/(png|jpeg|jpg|webp|gif|svg\+xml)(;base64)?,#i', $icon) || strlen($icon) > 120000) {
+            return (str_starts_with($icon, 'https://') && strlen($icon) <= 191) ? $icon : null;
+        }
+
+        // Keep the token's image inside an <image> tag: it then renders as a static picture
+        // and any script in a third-party SVG never runs on our domain.
+        if (preg_match('#^data:image/svg\+xml,#i', $icon)) {
+            $icon = 'data:image/svg+xml;base64,' . base64_encode(rawurldecode(substr($icon, strpos($icon, ',') + 1)));
+        }
+        $href = htmlspecialchars($icon, ENT_QUOTES | ENT_XML1);
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewBox="0 0 64 64">'
+            . '<image width="64" height="64" preserveAspectRatio="xMidYMid slice" href="' . $href . '" xlink:href="' . $href . '"/></svg>';
+
+        $path = public_path("assets/coins/{$key}.svg");
+        try {
+            if (!file_exists($path)) {
+                file_put_contents($path, $svg);
+            }
+        } catch (\Throwable $e) {
+            Log::info('Could not save token icon', ['symbol' => $key, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+
+        return "/assets/coins/{$key}.svg";
+    }
+
+    /**
+     * Same coin on another chain (e.g. RHEA on BSC) reuses the logo found for it elsewhere.
+     */
+    private function shareLogosAcrossChains(): void
+    {
+        $byKey = [];
+        foreach (CryptoAsset::whereNotNull('logo_url')->get(['symbol', 'logo_url']) as $a) {
+            if (!self::isLegacyLogoUrl($a->logo_url)) {
+                $byKey[self::symbolKey($a->symbol)] ??= $a->logo_url;
+            }
+        }
+
+        CryptoAsset::query()
+            ->where(fn ($q) => $q->whereNull('logo_url')->orWhere('logo_url', 'like', '%cryptocurrency-icons%'))
+            ->get()
+            ->each(function (CryptoAsset $a) use ($byKey) {
+                $logo = $byKey[self::symbolKey($a->symbol)] ?? null;
+                if ($logo !== ($a->logo_url ?: null)) {
+                    $a->forceFill(['logo_url' => $logo])->save();
+                }
+            });
     }
 
     /**

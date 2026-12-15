@@ -1,29 +1,39 @@
 @extends('layout.master')
 
-@section('content')
-<main class="min-h-screen text-ink antialiased py-16 md:py-24 px-4 sm:px-6 lg:px-8" id="swapHistoryPage">
-    <div class="max-w-6xl mx-auto space-y-8">
-        
-        <!-- Header & Filter Form -->
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-line">
-            <div>
-                <span class="text-xs font-heading font-medium tracking-wide text-ink-3 uppercase block mb-2">
-                    Ledger & Activity
-                </span>
-                <h1 class="text-2xl sm:text-3xl md:text-4xl font-heading font-semibold tracking-[-0.03em] text-ink">
+@section('title', 'Track Your Crypto Exchange')
+@section('description', 'Track a ZihuBridge cross-chain swap with your exchange ID and see past swaps made from this browser.')
+@section('robots', 'noindex, follow')
+
+@section('hero')
+    <section class="pt-6 pb-14 sm:pt-10 sm:pb-20">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+<div>
+                <div class="eyebrow mb-3">Ledger & Activity</div>
+                <h1 class="text-[36px] sm:text-5xl leading-[1.05] text-white">
                     Swap Explorer & History
                 </h1>
-                <p class="text-sm text-ink-2 mt-1.5 font-light">
+                <p class="mt-4 text-base text-band-ink-2 max-w-2xl">
                     Query public settlement records across supported chains or review orders initiated in this browser session.
                 </p>
             </div>
+        </div>
+    </section>
+@endsection
+
+@section('content')
+<main class="min-h-screen text-ink antialiased py-10 md:py-14 px-4 sm:px-6 lg:px-8" id="swapHistoryPage">
+    <div class="max-w-6xl mx-auto space-y-8">
+        
+        <!-- Filter -->
+        <div class="card p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="px-2 text-sm text-ink-3">Search by wallet or recipient address</div>
 
             <form id="walletHistorySearchForm" class="flex gap-2 w-full md:w-auto shrink-0">
                 <input id="walletHistorySearchInput" type="text"
                     placeholder="Filter by wallet or recipient address..."
-                    class="w-full md:w-80 bg-surface border border-line-2 rounded-lg px-3.5 py-2 text-xs md:text-sm text-ink font-mono placeholder:font-sans placeholder-ink-4 focus:outline-none focus:border-brand transition" />
+                    class="swap-input w-full md:w-96 px-3.5 py-2.5 text-sm font-mono placeholder:font-sans placeholder-ink-5" />
                 <button type="submit"
-                    class="px-4 py-2 rounded-full bg-brand hover:bg-brand-hover text-xs md:text-sm font-heading font-medium text-white transition cursor-pointer shrink-0">
+                    class="btn btn-primary px-5 text-sm shrink-0">
                     Search
                 </button>
             </form>

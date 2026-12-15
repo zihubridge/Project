@@ -2,12 +2,12 @@
 
 /* ==========================================================================
    ZihuBridge design tokens
-   Dark-first, one family (Instrument Sans) + mono only for hashes/addresses.
+   Sora (headings) + Onest (UI/body) + JetBrains Mono (addresses only).
    Colors are taken from the ZihuBridge mark (cyan -> violet).
    ========================================================================== */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-heading: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-sans: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-heading: 'Sora', ui-sans-serif, system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
     /* surfaces */
@@ -37,6 +37,13 @@
     --color-brand-soft: rgb(123 92 255 / 0.14);
     --color-cyan: #3CD6EE;
     --color-ok: #3DDC97;
+
+    /* brand band (header + hero), same in both themes */
+    --color-band: #120C3A;
+    --color-band-2: #1B1258;
+    --color-band-ink: #FFFFFF;
+    --color-band-ink-2: #C9C3F2;
+    --color-band-line: rgb(255 255 255 / 0.12);
 }
 
 @layer base {
@@ -90,10 +97,7 @@
     body.site {
         color: var(--color-ink);
         background-color: var(--color-canvas);
-        background-image:
-            radial-gradient(900px 480px at 85% -120px, var(--glow-a), transparent 70%),
-            radial-gradient(700px 420px at 0% 0%, var(--glow-b), transparent 70%);
-        background-repeat: no-repeat;
+
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
         letter-spacing: -0.005em;
@@ -104,7 +108,8 @@
         letter-spacing: -0.022em;
     }
 
-    h1 { letter-spacing: -0.035em; }
+    h1, h2, h3, .font-heading { font-weight: 600; }
+    h1 { letter-spacing: -0.04em; }
 
     code, pre, .font-mono {
         font-family: var(--font-mono);
@@ -141,44 +146,7 @@
     .site ::-webkit-scrollbar-thumb { background: var(--color-line-2); border-radius: 999px; border: 2px solid var(--color-canvas); }
 }
 
-@layer components {
-    /* Primary call to action: brand gradient pill */
-    .btn-primary {
-        background-image: linear-gradient(100deg, #7B5CFF 0%, #6A48FF 55%, #4F7BFF 100%);
-        color: #FFFFFF !important;
-        border-radius: 9999px !important;
-        box-shadow: 0 8px 24px -8px rgb(123 92 255 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.18);
-        transition: filter .15s ease, transform .15s ease;
-    }
-    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
-    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
 
-    /* The swap widget card */
-    #swapTerminalApp {
-        border-radius: 28px !important;
-        background: linear-gradient(180deg, color-mix(in srgb, var(--color-surface-2) 92%, transparent), color-mix(in srgb, var(--color-surface) 96%, transparent)) !important;
-        border-color: var(--color-line-2) !important;
-        box-shadow: var(--card-shadow);
-        backdrop-filter: blur(12px);
-    }
-
-    /* Big swap amounts: sans + tabular figures, like leading DEX widgets */
-    #swapAmountInput, #estimatedOutputInput {
-        font-family: var(--font-sans) !important;
-        font-weight: 500;
-        letter-spacing: -0.03em;
-        font-variant-numeric: tabular-nums;
-        font-size: 2.25rem;
-        line-height: 1.15;
-    }
-    html[data-theme="light"] #swapTerminalApp { background: #FFFFFF !important; }
-    #estimatedOutputInput { color: var(--color-ink) !important; }
-
-    #swapTerminalApp select,
-    #swapTerminalApp input[type="text"]:not(#swapAmountInput):not(#estimatedOutputInput) {
-        border-radius: 12px;
-    }
-}
 
 .tabular-nums {
     font-variant-numeric: tabular-nums;
@@ -226,4 +194,115 @@ html[data-theme="light"] .theme-icon-moon { display: none; }
     .wp-prose code { font-family: var(--font-mono); font-size: 0.85em; padding: 0.1em 0.4em; border-radius: 6px; background: var(--color-surface-2); border: 1px solid var(--color-line); color: var(--color-ink); }
     .wp-prose section > p a { color: var(--color-brand); text-decoration: underline; text-underline-offset: 3px; }
     .wp-prose .wp-note { font-size: 0.875rem; color: var(--color-ink-4); padding-left: 0.875rem; border-left: 2px solid var(--color-line-2); }
+}
+
+
+/* ==========================================================================
+   Layout system v3 (brand band, cards, buttons, coins)
+   ========================================================================== */
+@layer components {
+    /* Deep brand band behind header + page hero (always brand colored) */
+    .band {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        color: var(--color-band-ink);
+        background:
+            radial-gradient(560px 560px at 88% 10%, rgb(123 92 255 / 0.55), transparent 70%),
+            radial-gradient(420px 420px at 6% 90%, rgb(60 214 238 / 0.28), transparent 70%),
+            linear-gradient(180deg, var(--color-band) 0%, var(--color-band-2) 100%);
+    }
+    .band::before, .band::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        border-radius: 9999px;
+        border: 1px solid rgb(255 255 255 / 0.07);
+        pointer-events: none;
+    }
+    .band::before { width: 900px; height: 900px; right: -320px; top: -420px; background: rgb(255 255 255 / 0.025); }
+    .band::after  { width: 620px; height: 620px; left: -260px; bottom: -380px; background: rgb(255 255 255 / 0.02); }
+    .band-fade { box-shadow: inset 0 -1px 0 var(--color-band-line); }
+
+    .card {
+        background: var(--color-surface);
+        border: 1px solid var(--color-line);
+        border-radius: 20px;
+    }
+    .card-lift { box-shadow: 0 24px 60px -24px rgb(10 6 40 / 0.45), 0 2px 6px rgb(10 6 40 / 0.08); }
+
+    /* Buttons: 12px radius, solid brand */
+    .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+        border-radius: 12px; font-weight: 600; transition: background-color .15s, color .15s, border-color .15s, transform .1s;
+        cursor: pointer;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary {
+        background: var(--color-brand); color: #fff !important;
+        box-shadow: 0 1px 0 rgb(255 255 255 / 0.2) inset, 0 6px 18px -6px rgb(123 92 255 / 0.6);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--color-brand-hover); }
+    .btn-soft { background: var(--color-surface-2); color: var(--color-ink); border: 1px solid var(--color-line); }
+    .btn-soft:hover { background: var(--color-field); }
+    .btn-band { background: rgb(255 255 255 / 0.1); color: #fff; border: 1px solid rgb(255 255 255 / 0.16); }
+    .btn-band:hover { background: rgb(255 255 255 / 0.18); }
+
+    .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--color-brand); }
+    .band .eyebrow { color: var(--color-cyan); }
+
+    /* Coin logo + fallback letter badge */
+    .coin { width: 28px; height: 28px; border-radius: 9999px; flex: none; object-fit: cover; background: var(--color-surface-2); }
+    .coin-sm { width: 20px; height: 20px; }
+    .coin-lg { width: 36px; height: 36px; }
+    .coin-fallback { display: inline-flex; align-items: center; justify-content: center; font: 700 9px/1 var(--font-heading); letter-spacing: -.02em; color: #fff; background: linear-gradient(135deg, #7B5CFF, #3CD6EE); }
+    .coin-lg.coin-fallback { font-size: 11px; }
+    .ticker { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; letter-spacing: .02em; background: var(--color-brand-soft); color: var(--color-brand); }
+
+    /* Swap widget */
+    #swapTerminalApp { border-radius: 24px; }
+    .swap-field {
+        background: var(--color-well);
+        border: 1px solid var(--color-line);
+        border-radius: 16px;
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .swap-field:focus-within { border-color: var(--color-brand); box-shadow: 0 0 0 4px var(--color-brand-soft); }
+    .swap-select {
+        background-color: var(--color-surface);
+        border: 1px solid var(--color-line-2);
+        border-radius: 12px;
+        color: var(--color-ink);
+    }
+    .swap-select:hover { border-color: var(--color-line-3); }
+    .swap-input {
+        background: var(--color-well);
+        border: 1px solid var(--color-line);
+        border-radius: 12px;
+        color: var(--color-ink);
+    }
+    .swap-input:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 4px var(--color-brand-soft); }
+
+    #swapAmountInput, #estimatedOutputInput {
+        font-family: var(--font-heading) !important;
+        font-weight: 500;
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+        font-size: 1.875rem;
+        line-height: 1.15;
+    }
+    #estimatedOutputInput { color: var(--color-ink) !important; }
+
+    /* Numbered step */
+    .step-num {
+        width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+        font: 600 16px/1 var(--font-heading); color: #fff;
+        background: linear-gradient(135deg, var(--color-brand), #4F7BFF);
+    }
+
+    /* FAQ */
+    .faq summary { list-style: none; cursor: pointer; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq details[open] .faq-plus { transform: rotate(45deg); }
+    .faq-plus { transition: transform .2s; }
 }

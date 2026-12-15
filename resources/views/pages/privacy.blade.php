@@ -1,19 +1,26 @@
 @extends('layout.master')
 
-@section('content')
-<main class="min-h-screen text-ink antialiased py-16 md:py-24 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-4xl mx-auto">
-        <header class="mb-14 pb-8 border-b border-line">
-            <span class="text-xs font-heading font-medium tracking-wide text-ink-3 uppercase block mb-3">
-                Legal & Privacy
-            </span>
-            <h1 class="text-3xl sm:text-4xl md:text-5xl font-heading font-semibold tracking-[-0.03em] text-ink mb-3">
+@section('title', 'Privacy Policy')
+@section('description', 'ZihuBridge privacy policy: no accounts, no KYC on our side, and the minimal data we keep to process and support your cross-chain crypto swaps.')
+
+@section('hero')
+    <section class="pt-6 pb-14 sm:pt-10 sm:pb-20">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            <div class="eyebrow mb-3">Legal & Privacy</div>
+            <h1 class="text-[36px] sm:text-5xl lg:text-[56px] leading-[1.05] text-white">
                 Privacy Policy
             </h1>
-            <p class="text-sm tabular-nums text-ink-3">
+            <p class="mt-4 text-sm tabular-nums text-band-ink-2">
                 Last updated: {{ date('F Y') }}
             </p>
-        </header>
+        </div>
+    </section>
+@endsection
+
+@section('content')
+<main class="min-h-screen text-ink antialiased py-12 md:py-16 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-4xl mx-auto">
 
         <div class="space-y-10 text-[15px] md:text-base text-ink-2 leading-relaxed">
             <section>

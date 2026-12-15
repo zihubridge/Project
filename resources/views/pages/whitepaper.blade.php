@@ -1,5 +1,8 @@
 @extends('layout.master')
 
+@section('title', 'Whitepaper: How Non-Custodial Cross-Chain Swaps Work')
+@section('description', 'ZihuBridge whitepaper: how a non-custodial cross-chain swap works, routing via NEAR Intents solvers, supported networks, fees and the security model.')
+
 @php
     $toc = [
         ['abstract', 'Abstract'],
@@ -20,52 +23,56 @@
     $otherChains = ['Bitcoin', 'Solana', 'NEAR Protocol', 'Stellar', 'XRP Ledger', 'TON', 'Tron', 'Sui', 'Aptos', 'Cardano', 'Starknet', 'Litecoin', 'Bitcoin Cash', 'Dogecoin', 'Zcash', 'Dash', 'Movement', 'Aleo'];
 @endphp
 
-@section('content')
-<main class="min-h-screen text-ink antialiased">
-
+@section('hero')
     <!-- Hero -->
-    <section class="border-b border-line">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-14 sm:pt-24 sm:pb-20">
-            <div class="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2/60 px-3 py-1 text-xs font-medium text-ink-2">
+    <section>
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-14 sm:pt-10 sm:pb-20">
+            <div class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-band-ink-2">
                 <span class="w-1.5 h-1.5 rounded-full bg-ok"></span>
                 Whitepaper · Version 2.0 · {{ date('F Y') }}
             </div>
-            <h1 class="mt-6 text-[40px] sm:text-[56px] lg:text-[64px] font-semibold leading-[1.02] tracking-[-0.045em] max-w-4xl">
+            <h1 class="mt-6 text-[40px] sm:text-[56px] lg:text-[64px] font-semibold leading-[1.02] tracking-[-0.045em] max-w-4xl text-white">
                 One deposit.<br>
                 <span class="text-gradient-brand">Any chain out.</span>
             </h1>
-            <p class="mt-6 text-lg sm:text-xl text-ink-2 leading-relaxed max-w-2xl">
+            <p class="mt-6 text-lg sm:text-xl text-band-ink-2 leading-relaxed max-w-2xl">
                 ZihuBridge is a non-custodial cross-chain swap platform. You send one asset on one chain and receive another asset on a different chain, settled straight to your own wallet, with a locked minimum output and automatic refunds.
             </p>
             <div class="mt-8 flex flex-wrap gap-3">
-                <a href="{{ route('home') }}" class="inline-flex items-center gap-2 px-6 py-3 btn-primary text-sm font-semibold">
-                    Start a swap <ion-icon name="arrow-forward-outline" class="text-sm"></ion-icon>
+                <a href="{{ route('home') }}" class="btn btn-primary h-12 px-6 text-sm">
+                    Start a swap <x-icon name="arrow-right" :size="18" />
                 </a>
-                <a href="#lifecycle" class="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-line-2 bg-surface-2/60 hover:bg-surface-2 text-sm font-semibold text-ink transition">
+                <a href="#lifecycle" class="btn btn-band h-12 px-6 text-sm">
                     How it works
                 </a>
             </div>
 
-            <dl class="mt-14 grid grid-cols-2 md:grid-cols-4 gap-px rounded-2xl overflow-hidden border border-line bg-line">
-                <div class="bg-surface p-5">
-                    <dt class="text-xs text-ink-4">Custody</dt>
+            <dl class="mt-14 grid grid-cols-2 md:grid-cols-4 gap-px rounded-2xl overflow-hidden border border-white/10 bg-white/10">
+                <div class="bg-band/60 p-5">
+                    <dt class="text-xs text-band-ink-2">Custody</dt>
                     <dd class="mt-1 text-lg font-semibold tracking-tight">Non-custodial</dd>
                 </div>
-                <div class="bg-surface p-5">
-                    <dt class="text-xs text-ink-4">Primary execution</dt>
+                <div class="bg-band/60 p-5">
+                    <dt class="text-xs text-band-ink-2">Primary execution</dt>
                     <dd class="mt-1 text-lg font-semibold tracking-tight">NEAR Intents</dd>
                 </div>
-                <div class="bg-surface p-5">
-                    <dt class="text-xs text-ink-4">Networks in catalog</dt>
+                <div class="bg-band/60 p-5">
+                    <dt class="text-xs text-band-ink-2">Networks in catalog</dt>
                     <dd class="mt-1 text-lg font-semibold tracking-tight tabular-nums">35+</dd>
                 </div>
-                <div class="bg-surface p-5">
-                    <dt class="text-xs text-ink-4">Platform fee</dt>
+                <div class="bg-band/60 p-5">
+                    <dt class="text-xs text-band-ink-2">Platform fee</dt>
                     <dd class="mt-1 text-lg font-semibold tracking-tight tabular-nums">1.0% planned</dd>
                 </div>
             </dl>
         </div>
     </section>
+@endsection
+
+@section('content')
+<main class="min-h-screen text-ink antialiased">
+
+
 
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12">
 
@@ -99,13 +106,13 @@
                 <p>Users who want to move value across chains face four recurring problems:</p>
                 <div class="grid sm:grid-cols-2 gap-3 not-prose mt-5">
                     @foreach ([
-                        ['git-network-outline', 'Fragmented infrastructure', 'A cross-chain move often needs a centralized exchange, a bridge and a DEX. Each hop adds fees, settlement time and a point of failure.'],
-                        ['help-buoy-outline', 'Complex user experience', 'Different wallets, address formats, memos, destination tags and gas tokens. One wrong field can mean lost funds.'],
-                        ['time-outline', 'High cost and delay', 'Several trades and withdrawals, each with its own spread, network fee and confirmation time.'],
-                        ['lock-open-outline', 'Custody risk', 'Lock-and-mint bridges and custodial services pool large amounts of user funds, which makes them prime targets for exploits.'],
+                        ['route', 'Fragmented infrastructure', 'A cross-chain move often needs a centralized exchange, a bridge and a DEX. Each hop adds fees, settlement time and a point of failure.'],
+                        ['help', 'Complex user experience', 'Different wallets, address formats, memos, destination tags and gas tokens. One wrong field can mean lost funds.'],
+                        ['clock', 'High cost and delay', 'Several trades and withdrawals, each with its own spread, network fee and confirmation time.'],
+                        ['lock', 'Custody risk', 'Lock-and-mint bridges and custodial services pool large amounts of user funds, which makes them prime targets for exploits.'],
                     ] as [$icon, $title, $body])
                         <div class="rounded-2xl border border-line bg-surface p-5">
-                            <div class="w-9 h-9 rounded-xl bg-brand-soft text-brand flex items-center justify-center text-lg"><ion-icon name="{{ $icon }}"></ion-icon></div>
+                            <div class="w-9 h-9 rounded-xl bg-brand-soft text-brand flex items-center justify-center text-lg"><x-icon :name="$icon" /></div>
                             <h3 class="mt-4 text-base font-semibold tracking-tight">{{ $title }}</h3>
                             <p class="mt-1.5 text-sm text-ink-3 leading-relaxed">{{ $body }}</p>
                         </div>
@@ -159,9 +166,9 @@
                 <div class="not-prose my-5 rounded-2xl border border-line bg-surface p-5 text-sm">
                     <div class="flex flex-wrap items-center gap-2 font-medium">
                         <span class="rounded-full bg-surface-2 border border-line px-3 py-1">Source asset</span>
-                        <ion-icon name="arrow-forward-outline" class="text-ink-4"></ion-icon>
+                        <x-icon name="arrow-right" :size="16" class="text-ink-4" />
                         <span class="rounded-full bg-brand-soft text-brand px-3 py-1">Intermediate (e.g. USDC on Stellar)</span>
-                        <ion-icon name="arrow-forward-outline" class="text-ink-4"></ion-icon>
+                        <x-icon name="arrow-right" :size="16" class="text-ink-4" />
                         <span class="rounded-full bg-surface-2 border border-line px-3 py-1">Destination asset</span>
                     </div>
                     <p class="mt-3 text-ink-3 leading-relaxed">Leg 1 runs through NEAR Intents. Leg 2 is a local DEX trade on the destination chain. Each route has its own minimum and maximum size, and the quote shows the full path before the user confirms.</p>

@@ -23,6 +23,9 @@ class SyncSwapCatalogCommand extends Command
                 $stats['networks_upserted'],
                 $stats['assets_upserted']
             ));
+            foreach ($stats['failed'] ?? [] as $slug => $error) {
+                $this->warn("Skipped {$slug} (provider unavailable): {$error}");
+            }
 
             // Fallback routes reference synced assets, so (re)seed them after every sync.
             (new \Database\Seeders\FallbackRouteSeeder())->run();

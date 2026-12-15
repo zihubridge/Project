@@ -322,11 +322,13 @@ async function initSwapTerminal() {
     }
 
     sourceNetSelect.addEventListener('change', async () => {
+        setNetworkSelectLogo('sourceNetworkLogo', 'sourceNetworkSelect');
         await loadAssetsForSide('source', sourceNetSelect.value);
         scheduleQuoteRefresh();
     });
 
     destNetSelect.addEventListener('change', async () => {
+        setNetworkSelectLogo('destNetworkLogo', 'destNetworkSelect');
         await loadAssetsForSide('dest', destNetSelect.value);
         scheduleQuoteRefresh();
     });
@@ -504,6 +506,11 @@ function updateSelectedAssetLabels() {
     if (refNetLabel && appState.selectedSourceAsset) {
         refNetLabel.textContent = appState.selectedSourceAsset.network_name;
     }
+
+    setSelectLogo('sourceAssetLogo', 'sourceAssetSelect', appState.selectedSourceAsset);
+    setSelectLogo('destAssetLogo', 'destAssetSelect', appState.selectedDestAsset);
+    setNetworkSelectLogo('sourceNetworkLogo', 'sourceNetworkSelect');
+    setNetworkSelectLogo('destNetworkLogo', 'destNetworkSelect');
 
     if (memoContainer) {
         if (appState.selectedDestAsset?.requires_memo_or_tag) {
@@ -788,33 +795,24 @@ function renderDynamicNetworksGrid(networks) {
     if (!container || !networks || !networks.length) return;
 
     container.innerHTML = `
-        <div class="divide-y divide-line border-y border-line">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             ${networks.map((net) => {
                 const family = (net.chain_family || 'EVM').toUpperCase();
                 const activeCount = net.active_assets_count || 0;
                 return `
-                    <div class="py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group hover:bg-surface-2/60 px-3 -mx-3 rounded-full transition cursor-pointer network-ledger-row" data-network-slug="${net.slug}">
-                        <div class="flex items-center min-w-[200px]">
-                            <div>
-                                <div class="font-medium text-base text-ink group-hover:text-ink">${net.display_name}</div>
-                                <div class="text-xs text-ink-3 font-normal">${family} · Native ${net.native_symbol || 'asset'}</div>
-                            </div>
-                        </div>
-                        <div class="text-xs sm:text-sm text-ink-2 hidden md:block">
-                            ${activeCount} verified token${activeCount === 1 ? '' : 's'} available
-                        </div>
-                        <div class="flex items-center justify-between sm:justify-end gap-4">
-                            <span class="text-xs text-emerald-300 font-medium bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded">Active Route</span>
-                            <span class="text-xs font-medium text-ink group-hover:underline flex items-center gap-1">
-                                <span>Select</span>
-                                <span>&rarr;</span>
-                            </span>
-                        </div>
-                    </div>
+                    <button type="button" class="network-ledger-row card p-4 flex items-center gap-3 text-left hover:border-brand transition cursor-pointer" data-network-slug="${net.slug}">
+                        ${networkImgHtml(net, 'coin-lg')}
+                        <span class="min-w-0 flex-1">
+                            <span class="block font-semibold text-sm text-ink truncate">${net.display_name}</span>
+                            <span class="block text-xs text-ink-4">${family} · ${activeCount} coin${activeCount === 1 ? '' : 's'}</span>
+                        </span>
+                        <span class="text-xs font-semibold text-brand">Use</span>
+                    </button>
                 `;
             }).join('')}
         </div>
     `;
+    initCoinFallbacks(container);
 
     container.querySelectorAll('.network-ledger-row').forEach((row) => {
         row.addEventListener('click', async () => {
@@ -847,47 +845,34 @@ async function renderDynamicTokenDiscoveryTable() {
         tbody.innerHTML = displayAssets.map((asset) => {
             const price = asset.current_price_usd
                 ? `$${parseFloat(asset.current_price_usd).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`
-                : 'Market Oracle Rate';
+                : 'Live quote';
             const network = asset.network_name || asset.network_slug || 'Multi-Chain';
             const family = (asset.chain_family || 'EVM').toUpperCase();
 
             return `
-                <div class="py-5 px-3 sm:px-4 border-b border-line flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-2/50 transition group">
-                    <div class="flex items-center gap-4">
-                        <div class="w-10 h-10 rounded-full bg-field border border-line-2 flex items-center justify-center font-semibold text-sm text-ink">
-                            ${asset.symbol ? asset.symbol.slice(0, 4) : '•'}
-                        </div>
-                        <div>
-                            <div class="text-base font-semibold text-ink group-hover:text-ink">
-                                ${asset.display_name || asset.symbol}
-                                <span class="text-xs tabular-nums font-normal text-ink-3 ml-1.5">${asset.symbol}</span>
-                            </div>
-                            <div class="text-xs text-ink-2 mt-0.5">${network} (${family}) · ${asset.is_native ? 'Native Asset' : 'Smart Contract Token'}</div>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 px-4 sm:px-5 py-4">
+                    <div class="flex items-center gap-4 flex-1 min-w-0">
+                        ${coinImgHtml(asset, 'coin-lg')}
+                        <div class="min-w-0">
+                            <div class="font-semibold text-ink">${asset.display_name || asset.symbol} <span class="ml-1 text-xs font-medium text-ink-4">${asset.symbol}</span></div>
+                            <div class="text-xs text-ink-4 truncate">${network} · ${asset.is_native ? 'Native' : 'Token'} · ${family}</div>
                         </div>
                     </div>
-                    
-                    <div class="flex flex-wrap items-center justify-between md:justify-end gap-6 text-sm">
-                        <div class="text-left md:text-right">
-                            <div class="text-xs text-ink-4">Reference Price</div>
-                            <div class="tabular-nums text-sm font-medium text-ink">${price}</div>
+                    <div class="flex items-center justify-between sm:justify-end gap-6">
+                        <div class="sm:text-right">
+                            <div class="text-xs text-ink-4">Price</div>
+                            <div class="tabular-nums text-sm font-semibold text-ink">${price}</div>
                         </div>
-
-                        <div class="text-left md:text-right">
-                            <div class="text-xs text-ink-4">Route Availability</div>
-                            <div class="inline-flex items-center text-xs text-emerald-300 font-medium">
-                                Active Solver Route
-                            </div>
-                        </div>
-
-                        <button type="button" class="select-token-for-swap-btn px-4 py-2 text-xs font-medium text-ink bg-field hover:bg-brand hover:text-white hover:border-brand rounded-full border border-line-2 transition cursor-pointer"
+                        <button type="button" class="select-token-for-swap-btn btn btn-soft h-9 px-4 text-xs"
                             data-asset-id="${asset.id}" data-network-slug="${asset.network_slug}">
-                            Select in Swap &rarr;
+                            Swap
                         </button>
                     </div>
                 </div>
             `;
         }).join('');
 
+        initCoinFallbacks(tbody);
         tbody.querySelectorAll('.select-token-for-swap-btn').forEach((btn) => {
             btn.addEventListener('click', async () => {
                 const networkSlug = btn.getAttribute('data-network-slug');
@@ -1253,7 +1238,7 @@ function initCopyButtons() {
             try {
                 await navigator.clipboard.writeText(text);
                 const prev = btn.innerHTML;
-                btn.innerHTML = '<span class="text-ink font-medium inline-flex items-center gap-1"><ion-icon name="checkmark-outline" class="text-ink text-xs"></ion-icon><span class="text-ink">Copied!</span></span>';
+                btn.innerHTML = '<span class="text-emerald-400 font-medium inline-flex items-center gap-1"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Copied</span></span>';
                 setTimeout(() => {
                     btn.innerHTML = prev;
                 }, 1500);
@@ -1317,3 +1302,93 @@ async function fetchJson(url, options = {}) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
     else bind();
 })();
+
+// ---------------------------------------------------------------------------
+// Coin logos (static symbol icons). Falls back to a letter badge.
+// ---------------------------------------------------------------------------
+const COIN_LOGO_BASE = '/assets/coins/'; // self-hosted icons (web3icons MIT + cryptocurrency-icons CC0)
+const NET_LOGO_BASE = '/assets/networks/';
+const NET_LOGO_SLUGS = new Set(['abs','aptos','arb','aurora','avax','base','bera','berachain','blast','bsc','btc','cardano','eth','gnosis','hood','hypercore','linea','ltc','mantle','monad','movement','near','op','plasma','pol','scroll','sol','sonic','starknet','stellar','sui','ton','tron','xlayer','xrp','zksync']);
+function networkLogoUrl(net) {
+    if (!net) return '';
+    if (net.logo_url) return net.logo_url;
+    const slug = String(net.slug || '').toLowerCase();
+    return NET_LOGO_SLUGS.has(slug) ? `${NET_LOGO_BASE}${slug}.svg` : localCoinUrl(net.native_symbol);
+}
+function coinSymbolKey(symbol) {
+    return String(symbol || '').trim().replace(/\s*\(.*\)\s*$/, '').replace(/_+$/, '').replace(/^\$/, '').replace(/\.e$/i, '').replace(/^W(?=NEAR$)/i, '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+}
+function localCoinUrl(symbol) {
+    const k = coinSymbolKey(symbol);
+    return k ? `${COIN_LOGO_BASE}${k}.svg` : '';
+}
+function coinLogoUrl(asset) {
+    if (!asset) return '';
+    const direct = asset.logo_url || asset.icon_url || asset.logo || '';
+    // Old catalog rows point at a third-party PNG set that misses most coins; prefer our own icons.
+    if (direct && !/cryptocurrency-icons|jsdelivr/i.test(direct)) return direct;
+    return localCoinUrl(asset.symbol);
+}
+function coinBadgeHtml(symbol, size = 'coin-lg') {
+    const s = String(symbol || '?').replace(/^\$/, '').slice(0, 4).replace(/[<>&"]/g, '');
+    return `<span class="coin ${size} coin-fallback">${s}</span>`;
+}
+function coinImgHtml(asset, size = 'coin-lg') {
+    const url = coinLogoUrl(asset);
+    const s = String(asset?.symbol || '?').replace(/[<>&"]/g, '');
+    if (!url) return coinBadgeHtml(s, size);
+    const next = asset?.next_url && asset.next_url !== url ? ` data-coin-next="${asset.next_url}"` : '';
+    const local = localCoinUrl(s);
+    const alt = !next && local && local !== url ? ` data-coin-next="${local}"` : '';
+    return `<img src="${url}" alt="" class="coin ${size}" loading="lazy" data-coin-fallback="${s}"${next}${alt}>`;
+}
+function networkImgHtml(net, size = 'coin-lg') {
+    return coinImgHtml({ symbol: net.native_symbol || net.display_name, logo_url: networkLogoUrl(net), next_url: localCoinUrl(net.native_symbol) }, size);
+}
+function swapBrokenCoinImg(img) {
+    const next = img.getAttribute('data-coin-next');
+    if (next) {
+        img.removeAttribute('data-coin-next');
+        img.src = next;
+        return;
+    }
+    const span = document.createElement('span');
+    span.className = (img.className || 'coin') + ' coin-fallback';
+    span.textContent = String(img.getAttribute('data-coin-fallback') || '?').replace(/^\$/, '').slice(0, 4);
+    img.replaceWith(span);
+}
+function initCoinFallbacks(root = document) {
+    root.querySelectorAll('img[data-coin-fallback]').forEach((img) => {
+        if (img.dataset.coinBound) return;
+        img.dataset.coinBound = '1';
+        img.addEventListener('error', () => swapBrokenCoinImg(img));
+        if (img.complete && img.naturalWidth === 0 && img.src) swapBrokenCoinImg(img);
+    });
+}
+function setNetworkSelectLogo(imgId, selectId) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const net = (appState.networks || []).find((n) => n.slug === sel.value);
+    if (!net) { setSelectLogo(imgId, selectId, null); return; }
+    setSelectLogo(imgId, selectId, {
+        symbol: net.native_symbol,
+        logo_url: networkLogoUrl(net),
+    });
+}
+function setSelectLogo(imgId, selectId, asset) {
+    const img = document.getElementById(imgId);
+    const sel = document.getElementById(selectId);
+    if (!img || !sel) return;
+    const url = coinLogoUrl(asset);
+    const local = asset ? localCoinUrl(asset.symbol) : '';
+    if (!url) { img.classList.add('hidden'); sel.style.paddingLeft = ''; return; }
+    let triedLocal = url === local;
+    img.onerror = () => {
+        if (!triedLocal && local) { triedLocal = true; img.src = local; return; }
+        img.classList.add('hidden'); sel.style.paddingLeft = '';
+    };
+    img.onload = () => { img.classList.remove('hidden'); sel.style.paddingLeft = '2.4rem'; };
+    img.src = url;
+}
+document.addEventListener('DOMContentLoaded', () => initCoinFallbacks());
+if (document.readyState !== 'loading') initCoinFallbacks();

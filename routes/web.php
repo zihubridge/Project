@@ -21,7 +21,6 @@ Route::post('/contact', [ContactController::class, 'send'])
 Route::get('/sitemap.xml', function () {
     $pages = [
         ['url' => url('/'), 'freq' => 'daily', 'priority' => '1.0'],
-        ['url' => route('swap.index'), 'freq' => 'daily', 'priority' => '0.9'],
         ['url' => route('about'), 'freq' => 'monthly', 'priority' => '0.7'],
         ['url' => route('contact'), 'freq' => 'monthly', 'priority' => '0.6'],
         ['url' => route('whitepaper'), 'freq' => 'monthly', 'priority' => '0.6'],

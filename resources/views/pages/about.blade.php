@@ -1,21 +1,26 @@
 @extends('layout.master')
 
-@section('content')
-<section class="min-h-screen text-ink antialiased py-16 md:py-24 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-4xl mx-auto">
-        
-        <!-- Header -->
-        <header class="mb-14 pb-8 border-b border-line">
-            <span class="text-xs font-heading font-medium tracking-wide text-ink-3 uppercase block mb-3">
-                Platform Overview
-            </span>
-            <h1 class="text-3xl sm:text-4xl md:text-5xl font-heading font-semibold tracking-[-0.03em] text-ink mb-4">
+@section('title', 'About ZihuBridge: Non-Custodial Cross-Chain Swap Platform')
+@section('description', 'How ZihuBridge works: a non-custodial cross-chain crypto swap built on NEAR Intents. No accounts, no custody, coins settle straight to your own wallet.')
+
+@section('hero')
+    <section class="pt-6 pb-14 sm:pt-10 sm:pb-20">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            <div class="eyebrow mb-3">Platform Overview</div>
+            <h1 class="text-[36px] sm:text-5xl lg:text-[56px] leading-[1.05] text-white">
                 About ZihuBridge
             </h1>
-            <p class="text-lg md:text-xl text-ink-2 leading-relaxed max-w-2xl font-light">
+            <p class="mt-4 text-lg md:text-xl text-band-ink-2 leading-relaxed max-w-2xl">
                 Non-custodial cross-chain architecture designed to eliminate multi-step bridging workflows through direct solver intent execution.
             </p>
-        </header>
+        </div>
+    </section>
+@endsection
+
+@section('content')
+<section class="min-h-screen text-ink antialiased py-12 md:py-16 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-4xl mx-auto">
 
         <!-- Main Narrative -->
         <div class="space-y-12">

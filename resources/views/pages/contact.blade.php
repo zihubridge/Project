@@ -1,21 +1,26 @@
 @extends('layout.master')
 
-@section('content')
-<section class="min-h-screen text-ink antialiased py-16 md:py-24 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-5xl mx-auto">
+@section('title', 'Contact Support and Token Listing')
+@section('description', 'Need help with a crypto swap or want to list your token on ZihuBridge? Contact our support team with your exchange ID and we will reply fast.')
 
-        <!-- Header -->
-        <header class="mb-14 pb-8 border-b border-line">
-            <span class="text-xs font-heading font-medium tracking-wide text-ink-3 uppercase block mb-3">
-                Support & Communications
-            </span>
-            <h1 class="text-3xl sm:text-4xl md:text-5xl font-heading font-semibold tracking-[-0.03em] text-ink mb-3">
+@section('hero')
+    <section class="pt-6 pb-14 sm:pt-10 sm:pb-20">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            <div class="eyebrow mb-3">Support & Communications</div>
+            <h1 class="text-[36px] sm:text-5xl lg:text-[56px] leading-[1.05] text-white">
                 Contact & Support
             </h1>
-            <p class="text-base md:text-lg text-ink-2 max-w-xl font-light">
+            <p class="mt-4 text-base md:text-lg text-band-ink-2 max-w-xl">
                 Direct channel for transaction assistance, technical integration inquiries, or institutional token listing proposals.
             </p>
-        </header>
+        </div>
+    </section>
+@endsection
+
+@section('content')
+<section class="min-h-screen text-ink antialiased py-12 md:py-16 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-5xl mx-auto">
 
         <!-- Content Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
@@ -100,7 +105,7 @@
 
                         <div class="pt-2">
                             <button type="submit"
-                                class="w-full bg-brand hover:bg-brand-hover text-white font-heading font-semibold py-3 rounded-full text-sm transition cursor-pointer">
+                                class="w-full bg-brand hover:bg-brand-hover text-white font-heading font-semibold py-3 rounded-xl text-sm transition cursor-pointer">
                                 Send Message
                             </button>
                         </div>

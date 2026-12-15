@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Services\Providers\NearIntents\NearIntentsHttpClient;
 use App\Services\Providers\NearIntents\NearIntentsProvider;
+use App\Services\Providers\Relay\RelayProvider;
 use App\Services\Providers\SwapProviderRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -27,6 +28,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SwapProviderRegistry::class, function ($app) {
             $registry = new SwapProviderRegistry();
             $registry->register($app->make(NearIntentsProvider::class));
+
+            // Second provider: only active once a Relay API key is configured.
+            if (trim((string) config('services.relay.api_key')) !== '') {
+                $registry->register(new RelayProvider());
+            }
 
             return $registry;
         });

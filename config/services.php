@@ -54,4 +54,16 @@ return [
         'referral' => env('NEAR_INTENTS_REFERRAL', 'zihubridge'),
     ],
 
+    // Relay (relay.link) deposit-address swaps. Turned on only when RELAY_API_KEY is set.
+    // Free key: https://dashboard.relay.link -> Apps -> Create an App.
+    'relay' => [
+        'base_url' => rtrim((string) env('RELAY_BASE_URL', 'https://api.relay.link'), '/'),
+        'api_key' => env('RELAY_API_KEY'),
+        'timeout_seconds' => (int) env('RELAY_TIMEOUT_SECONDS', 20),
+        'referrer' => env('RELAY_REFERRER', 'zihubridge.com'),
+        // Platform fee on Relay swaps is paid to this EVM address (claimed later as USDC). Empty = no fee.
+        'fee_recipient' => env('RELAY_FEE_RECIPIENT'),
+        'fee_bps' => (int) env('RELAY_FEE_BPS', 0),
+    ],
+
 ];

@@ -73,28 +73,28 @@ class QuoteService
         $amountBaseUnits = AmountNormalizer::toBaseUnits($amountInHuman, $sourceAsset->decimals);
         $directFailureReason = null;
 
-        $providerService = $this->registry->getDefault();
-
-        $sourceMapping = ProviderSupportedAsset::query()
-            ->whereHas('provider', fn ($q) => $q->where('slug', $providerService->getProviderSlug())->where('is_enabled', true))
-            ->where('crypto_asset_id', $sourceAsset->id)
-            ->where('is_active', true)
-            ->with('provider')
-            ->first();
-
-        $destMapping = ProviderSupportedAsset::query()
-            ->whereHas('provider', fn ($q) => $q->where('slug', $providerService->getProviderSlug())->where('is_enabled', true))
-            ->where('crypto_asset_id', $destAsset->id)
-            ->where('is_active', true)
-            ->first();
+        $defaultSlug = $this->registry->getDefault()->getProviderSlug();
+        [$sourceMapping, $destMapping] = $this->providerMappings($defaultSlug, $sourceAsset->id, $destAsset->id);
 
         // ---------------------------------------------------------------------
-        // Priority 1: Direct Provider Route
+        // Priority 1: Direct Provider Route (ask every enabled provider, keep the best output)
         // ---------------------------------------------------------------------
-        if ($sourceMapping && $destMapping) {
+        $best = null;
+        $directErrors = [];
+        $trustlineError = null;
+
+        foreach ($this->registry->all() as $slug => $providerService) {
+            [$src, $dst] = $slug === $defaultSlug
+                ? [$sourceMapping, $destMapping]
+                : $this->providerMappings($slug, $sourceAsset->id, $destAsset->id);
+
+            if (!$src || !$dst) {
+                continue;
+            }
+
             $quoteRequest = new QuoteRequestData(
-                originProviderAssetId: $sourceMapping->provider_asset_id,
-                destinationProviderAssetId: $destMapping->provider_asset_id,
+                originProviderAssetId: $src->provider_asset_id,
+                destinationProviderAssetId: $dst->provider_asset_id,
                 originNetworkSlug: $sourceAsset->network->slug,
                 destinationNetworkSlug: $destAsset->network->slug,
                 amountInHuman: AmountNormalizer::trimTrailingZeros($amountInHuman),
@@ -109,56 +109,70 @@ class QuoteService
 
             try {
                 $normalizedQuote = $providerService->requestQuote($quoteRequest);
-
-                $quote = SwapQuote::create([
-                    'quote_uuid' => (string) Str::uuid(),
-                    'swap_provider_id' => $sourceMapping->swap_provider_id,
-                    'source_asset_id' => $sourceAsset->id,
-                    'destination_asset_id' => $destAsset->id,
-                    'swap_type' => 'EXACT_INPUT',
-                    'is_multi_hop' => false,
-                    'amount_in' => $normalizedQuote->amountInHuman,
-                    'amount_in_base_units' => $normalizedQuote->amountInBaseUnits,
-                    'expected_amount_out' => $normalizedQuote->expectedAmountOutHuman,
-                    'expected_amount_out_base_units' => $normalizedQuote->expectedAmountOutBaseUnits,
-                    'min_amount_out' => $normalizedQuote->minAmountOutHuman,
-                    'min_amount_out_base_units' => $normalizedQuote->minAmountOutBaseUnits,
-                    'exchange_rate' => $normalizedQuote->exchangeRate,
-                    'amount_in_usd' => $normalizedQuote->amountInUsd,
-                    'amount_out_usd' => $normalizedQuote->amountOutUsd ?? $this->estimateUsd($normalizedQuote->expectedAmountOutHuman, $destAsset),
-                    'slippage_bps' => $normalizedQuote->slippageBps,
-                    'platform_fee_bps' => $normalizedQuote->platformFeeBps,
-                    'estimated_duration_seconds' => $normalizedQuote->estimatedDurationSeconds,
-                    'expires_at' => $normalizedQuote->expiresAt,
-                    'fee_breakdown_json' => $normalizedQuote->feeBreakdown,
-                    'provider_quote_payload_json' => $normalizedQuote->providerRawPayload,
-                ]);
-
-                return $quote->load(['provider', 'sourceAsset.network', 'destinationAsset.network', 'intermediateAsset.network']);
-            } catch (\Throwable $directException) {
-                $directMsg = $directException->getMessage();
-                // If the provider specifically reported that the recipient wallet lacks a required trustline,
-                // do NOT silently fall back to multi-hop (a fallback route cannot bypass the destination chain's trustline rule).
-                if (stripos($directMsg, 'trustline') !== false) {
-                    throw new RuntimeException(
-                        AmountNormalizer::humanizeProviderError(
-                            rawMessage: $directMsg,
-                            originSymbol: $sourceAsset->symbol,
-                            originDecimals: $sourceAsset->decimals,
-                            originNetworkName: $sourceAsset->network->display_name,
-                            destSymbol: $destAsset->symbol,
-                            destNetworkName: $destAsset->network->display_name,
-                            recipientAddress: $recipientAddress,
-                        ),
-                        0,
-                        $directException
-                    );
+            } catch (\Throwable $e) {
+                $msg = $e->getMessage();
+                if (stripos($msg, 'trustline') !== false) {
+                    $trustlineError ??= $e;
                 }
-                // If direct route threw any other error (liquidity, unsupported, etc.), continue to Priority 2 fallback
-                $directFailureReason = $directMsg;
-                \Illuminate\Support\Facades\Log::info("Direct quote failed {$sourceAsset->symbol} -> {$destAsset->symbol}: {$directMsg}");
+                $directErrors[] = "{$slug}: {$msg}";
+                \Illuminate\Support\Facades\Log::info("Direct quote failed ({$slug}) {$sourceAsset->symbol} -> {$destAsset->symbol}: {$msg}");
+                continue;
+            }
+
+            if ($best === null || bccomp($normalizedQuote->expectedAmountOutHuman, $best[0]->expectedAmountOutHuman, 18) > 0) {
+                $best = [$normalizedQuote, $src];
             }
         }
+
+        if ($best !== null) {
+            [$normalizedQuote, $src] = $best;
+
+            $quote = SwapQuote::create([
+                'quote_uuid' => (string) Str::uuid(),
+                'swap_provider_id' => $src->swap_provider_id,
+                'source_asset_id' => $sourceAsset->id,
+                'destination_asset_id' => $destAsset->id,
+                'swap_type' => 'EXACT_INPUT',
+                'is_multi_hop' => false,
+                'amount_in' => $normalizedQuote->amountInHuman,
+                'amount_in_base_units' => $normalizedQuote->amountInBaseUnits,
+                'expected_amount_out' => $normalizedQuote->expectedAmountOutHuman,
+                'expected_amount_out_base_units' => $normalizedQuote->expectedAmountOutBaseUnits,
+                'min_amount_out' => $normalizedQuote->minAmountOutHuman,
+                'min_amount_out_base_units' => $normalizedQuote->minAmountOutBaseUnits,
+                'exchange_rate' => $normalizedQuote->exchangeRate,
+                'amount_in_usd' => $normalizedQuote->amountInUsd,
+                'amount_out_usd' => $normalizedQuote->amountOutUsd ?? $this->estimateUsd($normalizedQuote->expectedAmountOutHuman, $destAsset),
+                'slippage_bps' => $normalizedQuote->slippageBps,
+                'platform_fee_bps' => $normalizedQuote->platformFeeBps,
+                'estimated_duration_seconds' => $normalizedQuote->estimatedDurationSeconds,
+                'expires_at' => $normalizedQuote->expiresAt,
+                'fee_breakdown_json' => $normalizedQuote->feeBreakdown,
+                'provider_quote_payload_json' => $normalizedQuote->providerRawPayload,
+            ]);
+
+            return $quote->load(['provider', 'sourceAsset.network', 'destinationAsset.network', 'intermediateAsset.network']);
+        }
+
+        // If a provider reported that the recipient wallet lacks a required trustline, do NOT fall back
+        // to multi-hop (a fallback route cannot bypass the destination chain's trustline rule).
+        if ($trustlineError !== null) {
+            throw new RuntimeException(
+                AmountNormalizer::humanizeProviderError(
+                    rawMessage: $trustlineError->getMessage(),
+                    originSymbol: $sourceAsset->symbol,
+                    originDecimals: $sourceAsset->decimals,
+                    originNetworkName: $sourceAsset->network->display_name,
+                    destSymbol: $destAsset->symbol,
+                    destNetworkName: $destAsset->network->display_name,
+                    recipientAddress: $recipientAddress,
+                ),
+                0,
+                $trustlineError
+            );
+        }
+
+        $directFailureReason = $directErrors ? implode(' | ', $directErrors) : null;
 
         // ---------------------------------------------------------------------
         // Priority 2: Destination Blockchain Multi-Hop Fallback
@@ -229,6 +243,23 @@ class QuoteService
             "No route is available right now to swap {$sourceAsset->symbol} ({$sourceAsset->network->display_name}) "
             . "into {$destAsset->symbol} ({$destAsset->network->display_name}). Try a different amount or pair, or try again later."
         );
+    }
+
+    /**
+     * Active source/destination mappings for one enabled provider.
+     *
+     * @return array{0: ?ProviderSupportedAsset, 1: ?ProviderSupportedAsset}
+     */
+    private function providerMappings(string $providerSlug, int $sourceAssetId, int $destAssetId): array
+    {
+        $find = fn (int $assetId) => ProviderSupportedAsset::query()
+            ->whereHas('provider', fn ($q) => $q->where('slug', $providerSlug)->where('is_enabled', true))
+            ->where('crypto_asset_id', $assetId)
+            ->where('is_active', true)
+            ->with('provider')
+            ->first();
+
+        return [$find($sourceAssetId), $find($destAssetId)];
     }
 
     /**
