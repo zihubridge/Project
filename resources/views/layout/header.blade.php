@@ -2,7 +2,11 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex justify-between items-center">
         <div class="flex items-center gap-8">
             <a href="{{ route('home') }}" class="flex items-center focus:outline-none" aria-label="ZihuBridge home">
-                <img src="{{ asset('assets/images/logo.png') }}" alt="ZihuBridge" class="h-7 w-auto" />
+                {{-- Icon image + live text: the full logo's tiny "BRIDGE" line was unreadable on the dark band. --}}
+                <span class="flex items-center gap-2">
+                    <img src="{{ asset('assets/images/logo-mark.png') }}" alt="" class="h-7 w-auto" />
+                    <span class="font-heading font-semibold text-[20px] leading-none tracking-[-0.01em] text-white">Zihu<span class="text-[#A996FF]">Bridge</span></span>
+                </span>
             </a>
             <nav aria-label="Main Navigation" class="hidden lg:flex items-center gap-1 text-[15px] font-medium">
                 <a href="{{ route('home') }}" class="px-3 py-2 rounded-lg transition-colors {{ request()->routeIs('home', 'swap.index') ? 'text-white bg-white/10' : 'text-band-ink-2 hover:text-white hover:bg-white/5' }}">Exchange</a>
