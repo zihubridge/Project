@@ -5,17 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Verify Access Code | ZihuBridge Operations</title>
 
-    <!-- Typography: Manrope & IBM Plex Sans -->
+    <!-- Typography: Poppins (headings), Inter (body), JetBrains Mono (addresses) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
-        .font-heading { font-family: 'Manrope', -apple-system, sans-serif; }
-        .font-sans { font-family: 'IBM Plex Sans', -apple-system, sans-serif; }
-        .font-mono { font-family: 'IBM Plex Mono', monospace; }
+        .font-heading { font-family: 'Poppins', -apple-system, sans-serif; }
+        .font-sans { font-family: 'Inter', -apple-system, sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
     </style>
 </head>
 <body class="bg-[#FBF9F5] text-[#121417] font-sans antialiased min-h-screen flex items-center justify-center p-4 selection:bg-[#121417] selection:text-white">

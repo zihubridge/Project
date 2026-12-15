@@ -100,7 +100,7 @@
                     <div class="flex items-center gap-2">
                         <span class="text-lg font-heading font-semibold">Exchange</span>
                         <span class="hidden sm:inline-flex items-center gap-1.5 text-xs text-ink-4">
-                            <span class="w-1.5 h-1.5 rounded-full bg-ok"></span> Live quotes
+                            Live quotes
                         </span>
                     </div>
 
@@ -223,8 +223,6 @@
                                 Refund address on <span id="refundNetworkLabel" class="text-ink">source chain</span>
                             </label>
                             <div class="flex items-center gap-2">
-                                <button type="button" id="useConnectedWalletForRefundBtn"
-                                    class="hidden text-brand hover:underline text-xs font-medium cursor-pointer">Use my wallet</button>
                                 <button type="button" data-paste-copy-target="#refundAddressInput" title="Paste address"
                                     class="text-ink-4 hover:text-ink transition text-xs inline-flex items-center gap-1 cursor-pointer">
                                     <x-icon name="paste" :size="15" /><span>Paste</span>

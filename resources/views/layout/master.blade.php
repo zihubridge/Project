@@ -8,10 +8,10 @@
 
     <link rel="icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}">
 
-    <!-- Typography: Sora (headings), Onest (UI), JetBrains Mono (addresses) -->
+    <!-- Typography: Poppins (headings), Inter (UI), JetBrains Mono (addresses) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <meta name="theme-color" content="#07080E">
     <script>
         // Theme: saved choice first, otherwise follow the system setting. Runs before paint to avoid a flash.

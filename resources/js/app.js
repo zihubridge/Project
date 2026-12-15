@@ -3,7 +3,6 @@
  */
 
 const STORAGE_KEYS = {
-    WALLET: 'zihubridge_connected_wallet_v2',
     RECENT_SWAPS: 'zihubridge_recent_swaps_v2',
 };
 
@@ -16,11 +15,10 @@ const appState = {
     slippageBps: 100,
     currentQuote: null,
     quoteDebounceTimer: null,
-    wallet: loadSavedWallet(),
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    initLayoutAndWalletModal();
+    initLayout();
     initQuickTrackForm();
     initCopyButtons();
     initExpandableNetworkDirectory();
@@ -40,224 +38,16 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /* ==========================================================================
-   1. Non-Custodial Wallet Connection Manager
+   1. Layout (mobile menu)
    ========================================================================== */
 
-function loadSavedWallet() {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEYS.WALLET);
-        return raw ? JSON.parse(raw) : null;
-    } catch {
-        return null;
-    }
-}
-
-function saveWallet(walletData) {
-    appState.wallet = walletData;
-    try {
-        if (walletData) {
-            localStorage.setItem(STORAGE_KEYS.WALLET, JSON.stringify(walletData));
-        } else {
-            localStorage.removeItem(STORAGE_KEYS.WALLET);
-        }
-    } catch {
-        // Ignore storage errors
-    }
-    renderWalletBadge();
-}
-
-function shortenAddress(addr) {
-    if (!addr || addr.length < 12) return addr || '';
-    return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
-}
-
-function renderWalletBadge() {
-    const badgeText = document.getElementById('connectedWalletBadgeText');
-    const connectedCard = document.getElementById('walletConnectedCard');
-    const providerNameEl = document.getElementById('walletConnectedProviderName');
-    const addrDisplayEl = document.getElementById('walletConnectedAddressDisplay');
-    const useConnectedRefundBtn = document.getElementById('useConnectedWalletForRefundBtn');
-    const shortEl = document.querySelector('[data-wallet-short]');
-    if (shortEl) {
-        const a = appState.wallet?.address || '';
-        shortEl.textContent = a ? `${a.slice(0, 4)}…${a.slice(-3)}` : 'Connect';
-    }
-
-    if (appState.wallet && appState.wallet.address) {
-        if (badgeText) {
-            badgeText.textContent = `${appState.wallet.providerLabel}: ${shortenAddress(appState.wallet.address)}`;
-        }
-        if (connectedCard) connectedCard.classList.remove('hidden');
-        if (providerNameEl) providerNameEl.textContent = appState.wallet.providerLabel;
-        if (addrDisplayEl) addrDisplayEl.textContent = appState.wallet.address;
-        if (useConnectedRefundBtn) useConnectedRefundBtn.classList.remove('hidden');
-    } else {
-        if (badgeText) badgeText.textContent = 'Connect wallet';
-        if (connectedCard) connectedCard.classList.add('hidden');
-        if (useConnectedRefundBtn) useConnectedRefundBtn.classList.add('hidden');
-    }
-}
-
-function initLayoutAndWalletModal() {
-    renderWalletBadge();
-
+function initLayout() {
     const mobileBtn = document.getElementById('mobileMenuBtn');
     const mobileDrawer = document.getElementById('mobileMenuDrawer');
     if (mobileBtn && mobileDrawer) {
         mobileBtn.addEventListener('click', () => {
             mobileDrawer.classList.toggle('hidden');
         });
-    }
-
-    const modal = document.getElementById('walletConnectModal');
-    const openBtn = document.getElementById('openWalletModalBtn');
-    const closeBtn = document.getElementById('closeWalletModalBtn');
-    const disconnectBtn = document.getElementById('disconnectWalletBtn');
-    const errorEl = document.getElementById('walletModalError');
-
-    const closeModal = () => {
-        if (!modal || modal.classList.contains('hidden')) return;
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        if (openBtn) openBtn.focus();
-    };
-
-    if (openBtn && modal) {
-        openBtn.addEventListener('click', () => {
-            if (errorEl) errorEl.classList.add('hidden');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            if (closeBtn) closeBtn.focus();
-        });
-    }
-
-    if (closeBtn && modal) {
-        closeBtn.addEventListener('click', closeModal);
-    }
-
-    if (modal) {
-        // Click on the dark backdrop (outside the dialog card) closes it.
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) closeModal();
-        });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeModal();
-        });
-    }
-
-    if (disconnectBtn) {
-        disconnectBtn.addEventListener('click', () => {
-            saveWallet(null);
-        });
-    }
-
-    document.querySelectorAll('[data-wallet-connect]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-            const type = btn.getAttribute('data-wallet-connect');
-            if (errorEl) errorEl.classList.add('hidden');
-
-            try {
-                if (type === 'evm') {
-                    await connectEvmWallet();
-                } else if (type === 'solana') {
-                    await connectSolanaWallet();
-                } else if (type === 'stellar') {
-                    await connectStellarWallet();
-                }
-
-                if (modal) {
-                    modal.classList.add('hidden');
-                    modal.classList.remove('flex');
-                }
-
-                autoPopulateWalletAddresses();
-            } catch (err) {
-                if (errorEl) {
-                    errorEl.textContent = err.message || 'Failed to connect wallet.';
-                    errorEl.classList.remove('hidden');
-                }
-            }
-        });
-    });
-}
-
-async function connectEvmWallet() {
-    if (!window.ethereum) {
-        throw new Error('No EVM wallet extension detected (install MetaMask, Rabby, or Coinbase Wallet).');
-    }
-    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-    if (!accounts || !accounts.length) {
-        throw new Error('No account returned by EVM wallet.');
-    }
-    saveWallet({
-        family: 'evm',
-        providerLabel: 'EVM Wallet',
-        address: accounts[0],
-    });
-}
-
-async function connectSolanaWallet() {
-    const provider = window.solana || (window.phantom && window.phantom.solana);
-    if (!provider) {
-        throw new Error('No Solana wallet detected (install Phantom or Solflare).');
-    }
-    const resp = await provider.connect();
-    const pubKey = resp?.publicKey?.toString() || provider.publicKey?.toString();
-    if (!pubKey) {
-        throw new Error('Could not read Solana public key.');
-    }
-    saveWallet({
-        family: 'solana',
-        providerLabel: 'Solana',
-        address: pubKey,
-    });
-}
-
-async function connectStellarWallet() {
-    if (!window.freighterApi) {
-        throw new Error('Freighter wallet extension not detected.');
-    }
-    const allowed = await window.freighterApi.setAllowed();
-    if (!allowed) {
-        throw new Error('Freighter access was declined.');
-    }
-    const pubKeyResp = await window.freighterApi.getPublicKey();
-    const address = typeof pubKeyResp === 'string' ? pubKeyResp : pubKeyResp?.publicKey;
-    if (!address) {
-        throw new Error('Unable to retrieve Stellar address from Freighter.');
-    }
-    saveWallet({
-        family: 'stellar',
-        providerLabel: 'Freighter',
-        address,
-    });
-}
-
-function autoPopulateWalletAddresses() {
-    if (!appState.wallet) return;
-
-    const refundInput = document.getElementById('refundAddressInput');
-    const recipientInput = document.getElementById('recipientAddressInput');
-    const walletAddr = (appState.wallet.address || '').trim();
-
-    if (refundInput && appState.selectedSourceAsset) {
-        const currentVal = refundInput.value.trim();
-        const matchesFamily = appState.selectedSourceAsset.chain_family === appState.wallet.family;
-        if (!currentVal && matchesFamily) {
-            refundInput.value = walletAddr;
-        } else if (currentVal === walletAddr && !matchesFamily) {
-            refundInput.value = '';
-        }
-    }
-
-    if (recipientInput && appState.selectedDestAsset) {
-        const currentVal = recipientInput.value.trim();
-        const matchesFamily = appState.selectedDestAsset.chain_family === appState.wallet.family;
-        if (!currentVal && matchesFamily) {
-            recipientInput.value = walletAddr;
-        } else if (currentVal === walletAddr && !matchesFamily) {
-            recipientInput.value = '';
-        }
     }
 }
 
@@ -276,7 +66,6 @@ async function initSwapTerminal() {
     const initiateSwapBtn = document.getElementById('initiateSwapBtn');
     const recipientInput = document.getElementById('recipientAddressInput');
     const refundInput = document.getElementById('refundAddressInput');
-    const useConnectedRefundBtn = document.getElementById('useConnectedWalletForRefundBtn');
 
     document.querySelectorAll('.slippage-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -288,15 +77,6 @@ async function initSwapTerminal() {
             scheduleQuoteRefresh();
         });
     });
-
-    if (useConnectedRefundBtn && refundInput) {
-        useConnectedRefundBtn.addEventListener('click', () => {
-            if (appState.wallet?.address) {
-                refundInput.value = appState.wallet.address;
-                validateAddressField('refund');
-            }
-        });
-    }
 
     try {
         const netRes = await fetchJson('/api/v1/networks');
@@ -538,7 +318,6 @@ async function loadAssetsForSide(side, networkSlug, preferredAssetId = null, pre
     }
 
     updateSelectedAssetLabels();
-    autoPopulateWalletAddresses();
 
     if (side === 'dest') {
         const recipInput = document.getElementById('recipientAddressInput');
@@ -830,7 +609,6 @@ async function handleInitiateSwap() {
                 recipient_address: recipientAddress,
                 recipient_memo: recipientMemo || null,
                 refund_address: refundAddress,
-                connected_wallet_address: appState.wallet?.address || null,
             }),
         });
 
@@ -1251,10 +1029,6 @@ async function initSwapHistoryPage() {
     const searchForm = document.getElementById('walletHistorySearchForm');
     const searchInput = document.getElementById('walletHistorySearchInput');
 
-    if (appState.wallet?.address && searchInput && !searchInput.value) {
-        searchInput.value = appState.wallet.address;
-    }
-
     async function loadHistory(walletFilter = '') {
         if (!tbody) return;
         const savedUuids = getSavedSwapUuids();
@@ -1437,7 +1211,7 @@ function initPasteCopyButtons() {
         input.addEventListener('input', render);
         input.addEventListener('change', render);
         render();
-        // Wallet auto-fill sets .value without events.
+        // Catch programmatic .value changes that fire no events.
         setInterval(() => {
             if ((btn.dataset.mode === 'paste') === !!input.value.trim()) render();
         }, 1000);

@@ -28,7 +28,6 @@
     <section>
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-14 sm:pt-10 sm:pb-20">
             <div class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-band-ink-2">
-                <span class="w-1.5 h-1.5 rounded-full bg-ok"></span>
                 Whitepaper · Version 2.0 · {{ date('F Y') }}
             </div>
             <h1 class="mt-6 text-[40px] sm:text-[56px] lg:text-[64px] font-semibold leading-[1.02] tracking-[-0.045em] max-w-4xl text-white">
