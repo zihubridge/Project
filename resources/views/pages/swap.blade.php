@@ -122,7 +122,7 @@
                 @endif
 
                 <!-- Send / Receive -->
-                <div class="relative grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3">
+                <div class="relative grid grid-cols-1 lg:grid-cols-2 gap-2 lg:gap-3">
 
                     <div class="swap-field p-4 sm:p-5">
                         <div class="flex items-center justify-between text-sm">
@@ -156,7 +156,7 @@
                     </div>
 
                     <button id="flipSwapDirectionBtn" type="button" aria-label="Reverse swap direction"
-                        class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-xl bg-brand text-white flex items-center justify-center shadow-lg shadow-brand/30 ring-4 ring-surface hover:bg-brand-hover transition cursor-pointer md:-rotate-90">
+                        class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-xl bg-brand text-white flex items-center justify-center shadow-lg shadow-brand/30 ring-4 ring-surface hover:bg-brand-hover transition cursor-pointer lg:-rotate-90">
                         <x-icon name="swap" :size="20" />
                     </button>
 
