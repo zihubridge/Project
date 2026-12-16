@@ -98,6 +98,9 @@
                     <p class="text-sm text-ink-2 leading-relaxed">
                         ZihuBridge is engineered with a strict focus on resilient fintech and decentralized infrastructure. The protocol is committed to predictable routing, minimal attack surface, transparent execution data, and user sovereignty.
                     </p>
+                    <p class="text-sm text-ink-2 leading-relaxed mt-3">
+                        ZihuBridge is built and operated by <a href="https://corehives.com" target="_blank" rel="noopener" class="text-ink font-medium hover:underline">CoreHives</a>, a software company registered in the USA.
+                    </p>
                 </div>
             </div>
 

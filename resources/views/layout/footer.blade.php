@@ -45,8 +45,11 @@
         </div>
 
         <div class="border-t border-line mt-12 pt-6 flex flex-col sm:flex-row justify-between gap-2 text-xs text-ink-4">
-            <p>&copy; {{ date('Y') }} ZihuBridge. Non-custodial cross-chain swaps.</p>
-            <p>Liquidity from NEAR Intents, Relay and more</p>
+            <div class="space-y-1">
+                <p>ZihuBridge is a product by <a href="https://corehives.com" target="_blank" rel="noopener" class="text-ink-3 hover:text-ink underline-offset-2 hover:underline transition-colors">CoreHives</a>.</p>
+                <p>&copy; {{ date('Y') }} <a href="https://corehives.com" target="_blank" rel="noopener" class="text-ink-3 hover:text-ink underline-offset-2 hover:underline transition-colors">CoreHives</a>. All rights reserved.</p>
+            </div>
+            <p class="sm:text-right sm:self-end">Liquidity from NEAR Intents, Relay and more</p>
         </div>
     </div>
 </footer>

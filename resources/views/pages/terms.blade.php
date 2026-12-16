@@ -28,6 +28,9 @@
                 <p>
                     By connecting a wallet, submitting a swap intent, or using ZihuBridge, you agree to be bound by these Terms of Service. If you do not accept these terms in their entirety, you must discontinue platform use immediately.
                 </p>
+                <p class="mt-3">
+                    ZihuBridge is built and operated by <a href="https://corehives.com" target="_blank" rel="noopener" class="text-ink hover:underline">CoreHives</a>, a software company registered in the USA.
+                </p>
             </section>
 
             <section class="pt-8 border-t border-line">
