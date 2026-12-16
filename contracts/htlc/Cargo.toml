@@ -1,0 +1,32 @@
+[package]
+name = "zihu-bridge-htlc"
+version = "0.1.0"
+edition = "2021"
+description = "ZihuBridge Hash Time-Locked Contract (HTLC) for Stellar <-> XRPL cross-chain atomic swaps"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "23.0.0"
+
+[dev-dependencies]
+soroban-sdk = { version = "23.0.0", features = ["testutils"] }
+# Pin the ed25519/curve25519 line: soroban-env-host 23.0.1 declares an unbounded
+# `>=2.0.0` on ed25519-dalek, so cargo otherwise grabs 3.0.0 (whose CryptoRng API
+# is incompatible with env-host's test PRNG). Keep the test graph on the 2.x line.
+ed25519-dalek = "=2.2.0"
+curve25519-dalek = "=4.1.3"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true

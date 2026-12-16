@@ -1,6 +1,7 @@
 *.log
 .DS_Store
 .env.backup
+.env
 .phpactor.json
 .phpunit.result.cache
 /.fleet
@@ -20,9 +21,13 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 git.txt
-.git-credentialsUsersHp.git-credentials-zain
 UsersHp.git-credentials-zain
 config.bat
 branch_structure.json
 temp_auto_push.bat
 temp_interactive_push.bat
+*.git-credentials*
+.git-credentials
+/.tmp
+contracts/htlc/target/
+contracts/htlc/test_snapshots/

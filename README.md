@@ -3,73 +3,143 @@
 </p>
 
 <p align="center">
-  Cross-chain swaps between <b>Stellar</b> and <b>XRPL</b>
+  Non-custodial cross-chain swaps. No sign-up, no account, no wallet connection.
 </p>
 
 # ZihuBridge
 
-ZihuBridge is a live cross-chain bridge enabling token swaps 
-between Stellar and XRPL, running in production on mainnet.
+ZihuBridge is a non-custodial cross-chain swap service. A user picks the coin to send and the coin to receive, enters a destination address and a refund address, gets a quote, and sends funds to a one-time deposit address. Solvers deliver the output on the destination chain. If a fill fails, the funds go back to the refund address.
 
-## Current Architecture
+- **Non-custodial**: ZihuBridge never holds user funds. Deposits go to addresses issued by the execution protocol (NEAR Intents or Relay), not to a ZihuBridge wallet.
+- **No sign-up**: there are no user accounts. Swap history is kept in the browser and can be looked up by address or swap ID.
+- **No wallet connection**: the user only sends a normal transfer to the deposit address.
 
-The current bridge uses ChangeNOW for cross-chain settlement. 
-This is being replaced with a trustless atomic swap architecture 
-powered by Soroban smart contracts. Development is underway on 
-the feature/soroban-htlc branch.
+ZihuBridge is a product by [CoreHives](https://corehives.com).
 
-## Upcoming: Trustless Atomic Swap Architecture
+- Website: https://zihubridge.com
+- X: https://x.com/ZihuBridge
 
-We are replacing ChangeNOW with a native atomic swap mechanism:
+---
 
-User deposits go into a Soroban HTLC contract instead of a 
-backend wallet. Funds are locked with a cryptographic hash lock. 
-The swap executes only after the XRPL side confirms. If anything 
-fails, the contract auto-refunds the user. Nobody can block it.
+## Architecture
 
-Soroban HTLC contract already deployed to Stellar testnet:
+ZihuBridge is a Laravel application that sits in front of two cross-chain execution protocols. It does not run its own bridge contracts or liquidity.
 
-Contract ID: CCDPW5KIRBXYLM5WKND5M6FCEN3LARRQOH3YVK45DVVCLBA4BBK2ZHLI
+```
+User ──> ZihuBridge (quote, address checks, order tracking)
+              │
+              ├── NEAR Intents 1Click API  (https://1click.chaindefuser.com)
+              └── Relay deposit-address API (https://api.relay.link)
+                         │
+                         └── solvers deliver on the destination chain,
+                             or refund to the user's refund address
+```
 
-Explorer: https://stellar.expert/explorer/testnet/contract/CCDPW5KIRBXYLM5WKND5M6FCEN3LARRQOH3YVK45DVVCLBA4BBK2ZHLI
+### Execution providers
 
-Smart contract source and documentation:
-https://github.com/zihubridge/Project/tree/feature/soroban-htlc/contracts/htlc
+| Provider | Code | What it does |
+| :--- | :--- | :--- |
+| **NEAR Intents (1Click API)** | `app/Services/Providers/NearIntents/` | Token catalog sync, quotes, one-time deposit addresses, status tracking. Default provider. |
+| **Relay** | `app/Services/Providers/Relay/` | Quotes via `POST /price`, deposit addresses via `POST /quote/v2` with `useDepositAddress`, status via `GET /intents/status/v3`. Turned on only when a Relay API key is configured. |
 
-## Features
+Both providers implement the same `SwapExecutionProviderInterface`, and network slugs are shared, so the same coin (for example USDC on Base) can be quoted by both.
 
-- Cross-chain token swaps (Stellar to XRPL and XRPL to Stellar)
-- Memo and Destination Tag based routing
-- Automatic deposit detection
-- Internal token conversion via Stellar DEX
-- Real-time 7-step status pipeline
-- Refund system for expired swaps
-- Token Listing Escrow (in development)
+### How a quote is chosen (`app/Services/Swap/QuoteService.php`)
+
+1. **Direct route**: every enabled provider is asked for a quote, and the one with the highest expected output is used.
+2. **Multi-hop fallback** (`MultiHopRoutingService`): if no direct route exists, an admin-configured fallback route can quote leg 1 through a provider into an intermediate asset, then leg 2 on the destination chain through a local adapter. The Stellar SDEX adapter (`StellarSdexAdapter`) uses live Horizon `strict-send` path finding, checks the recipient account and trustline, and builds a path payment the user signs. The XRPL, EVM, Solana and NEAR adapters currently return price-based estimates only.
+3. **No route**: the API returns a clear "unsupported route" response. Quotes are never made up.
+
+### Safety checks before a swap
+
+- Address format checks per chain family (EVM, Solana, NEAR, XRPL, Stellar, Tron, UTXO and others) in `ChainAddressValidator`.
+- Stellar StrKey checksum (CRC16-XModem) validation.
+- Live Stellar account activation and trustline check through Horizon.
+- Memo / destination tag handling for chains that need it.
+- Slippage limits (0.01% to 50%) and provider minimum amounts.
+
+---
+
+## Supported chains and coins
+
+The catalog is not hard-coded. `php artisan swap:sync-catalog` pulls the token lists from NEAR Intents and Relay and stores them in `blockchain_networks` and `crypto_assets`. The live list is always available from the public API:
+
+- Networks: https://zihubridge.com/api/v1/networks
+- Assets: https://zihubridge.com/api/v1/assets
+
+At the time of writing (16 December 2026) the live catalog has **49 networks** and **283 tokens**:
+
+Abstract, ADI Chain, Aleo, Aptos, Arbitrum, Avalanche, Base, Berachain, Bitcoin, Bitcoin Cash, BNB Chain, Cardano, Celo, Cronos, Dash, Dogecoin, Ethereum, Fogo, Gnosis, Hood, HyperCore, Ink, Linea, Litecoin, Mantle, MIDEN, Monad, Movement, NEAR Protocol, Optimism, Parallel, Plasma, Polygon, QTC, Ronin, Scroll, Solana, Sonic, Starknet, Stellar, Sui, TON, Tron, Unichain, World Chain, X Layer, XRP Ledger, Zcash, zkSync Era.
+
+Of the 283 tokens, 197 are routed by NEAR Intents only, 50 by Relay only, and 36 by both. Relay covers 26 of the networks above (EVM chains, Bitcoin, Solana and Tron, see `RelayProvider::CHAIN_MAP`).
+
+Main coins include BTC, ETH, SOL, USDT, USDC, BNB, XRP, XLM, NEAR, DOGE, TRX, LTC, ZEC, ADA, AVAX, SUI, TON and APT, plus stablecoins on several chains (for example USDT on Ethereum, Tron, BNB Chain and Solana, and USDC on Ethereum, Solana, Arbitrum, Base and Stellar).
+
+---
 
 ## Roadmap
 
-Phase 1 (Completed): Live bridge with real mainnet swap flows
+**Done**
+- Live non-custodial swap app at zihubridge.com, no sign-up and no wallet connection.
+- NEAR Intents 1Click integration with automatic catalog sync.
+- Relay integration as a second provider, with best-quote selection across both.
+- Address, memo and Stellar trustline validation.
+- Swap status pages and history lookup by address or swap ID.
+- SEO pair pages (`/swap/{from}-to-{to}`) and sitemap.
+- Admin console: email OTP login, fee schedule with audit log, chain and token registry, fallback routing, swap ledger, revenue export, token listing requests.
+- ChangeNOW removed from the codebase.
 
-Phase 2 (Completed): Interactive swap interface, trustline 
-validation, multi-asset support
+**Next**
+- Replace the price-based estimates in the XRPL, EVM, Solana and NEAR second-leg adapters with live DEX quotes and execution.
+- Public ZihuBridge API for partners.
 
-Phase 3 (In Progress): Replace ChangeNOW with trustless atomic 
-swap mechanism via Soroban HTLC contract, Token Listing Escrow, 
-XRPL native escrow integration, on-chain pricing engine
+---
 
-Phase 4 (Planned): Expanded token pairs, ZihuBridge API, 
-analytics dashboard
+## Tech stack
 
-## Tech Stack
+- **Backend**: PHP 8.2+, Laravel 12, MySQL
+- **Frontend**: Blade, Vite 7, Tailwind CSS 4, vanilla JavaScript (`resources/js/app.js`)
+- **Cross-chain execution**: NEAR Intents 1Click API, Relay API
+- **Stellar / XRPL**: `soneso/stellar-php-sdk`, Stellar Horizon API, `hardcastle/xrpl_php`
+- **Tests**: PHPUnit (`php artisan test`)
 
-- Soroban / Rust (smart contracts — in development)
-- Laravel 12 (backend orchestration)
-- Stellar SDK (PHP)
-- XRPL RPC
-- Queue-based architecture
+---
+
+## Public API (`/api/v1`)
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/networks` | Enabled networks with token counts |
+| `GET` | `/api/v1/assets` | Active tokens (filter by `network` and `search`) |
+| `POST` | `/api/v1/addresses/validate` | Address format, Stellar checksum and trustline check |
+| `POST` | `/api/v1/quotes` | Live direct or multi-hop quote |
+| `GET` | `/api/v1/swaps` | Swap history by wallet address or swap IDs |
+| `POST` | `/api/v1/swaps` | Lock a quote and create a swap order |
+| `GET` | `/api/v1/swaps/{uuid}` | Swap status, steps and deposit / payout details |
+| `POST` | `/api/v1/swaps/{uuid}/deposit-tx` | Attach the user's deposit transaction hash |
+
+---
+
+## Local setup
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan swap:sync-catalog
+npm install
+npm run build
+php artisan test
+```
+
+API keys (NEAR Intents, Relay, mail) go in `.env`, which is never committed.
+
+---
 
 ## Links
 
-Website: https://zihubridge.com
-X: https://x.com/ZihuBridge
-Smart Contract Branch: https://github.com/zihubridge/Project/tree/feature/soroban-htlc
+- Website: https://zihubridge.com
+- X: https://x.com/ZihuBridge
+- GitHub: https://github.com/zihubridge
+- CoreHives: https://corehives.com

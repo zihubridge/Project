@@ -1,0 +1,27 @@
+# ZihuBridge root .htaccess
+# Use ONLY when the whole repo sits in public_html (shared hosting).
+# Best fix is still: point the domain's document root at /public.
+# Sends every request into /public and blocks everything else in the repo.
+
+Options -Indexes -MultiViews
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block dotfiles/dirs everywhere (.env, .git, .git-credentials, .htaccess ...)
+    # except .well-known (SSL validation)
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+
+    # Block sensitive top-level paths outright
+    RewriteRule ^(app|bootstrap|config|database|node_modules|resources|routes|storage|tests|vendor)(/|$) - [F,L]
+    RewriteRule ^(artisan|init|composer\.(json|lock)|package(-lock)?\.json|vite\.config\.m?js|phpunit\.xml|README\.md|.*\.(log|sql|bak|sh|bat|env|md|lock))$ - [F,L,NC]
+
+    # Already inside /public -> let public/.htaccess handle it
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Fallback if mod_rewrite is missing: deny the obvious secrets
+<FilesMatch "^(\.env.*|\.git.*|init|artisan|composer\.(json|lock)|package(-lock)?\.json|vite\.config\.mjs|.*\.log)$">
+    Require all denied
+</FilesMatch>

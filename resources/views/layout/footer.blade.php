@@ -1,57 +1,55 @@
-<footer class="bg-black text-gray-400 pt-14 pb-6 px-6 md:px-16">
+<footer class="mt-auto border-t border-line bg-surface text-ink-3">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-8">
+        <div class="grid grid-cols-2 md:grid-cols-12 gap-10">
+            <div class="col-span-2 md:col-span-5 max-w-sm">
+                <img src="{{ asset('assets/images/logo-dark.png') }}" alt="ZihuBridge" class="logo-for-light h-7 w-auto"><img src="{{ asset('assets/images/logo.png') }}" alt="ZihuBridge" class="logo-for-dark h-7 w-auto">
+                <p class="mt-4 text-sm leading-relaxed">
+                    Swap crypto between blockchains without an account. Funds go straight to your wallet, with a locked minimum and automatic refunds.
+                </p>
+                <div class="flex items-center gap-2 mt-5">
+                    <a href="https://x.com/ZihuBridge" target="_blank" rel="noopener noreferrer" aria-label="ZihuBridge on X"
+                        class="w-10 h-10 flex items-center justify-center rounded-xl border border-line bg-surface-2 text-ink-2 hover:text-ink hover:border-line-3 transition">
+                        <x-icon name="x" :size="18" />
+                    </a>
+                    <a href="https://github.com/zihubridge" target="_blank" rel="noopener noreferrer" aria-label="ZihuBridge on GitHub"
+                        class="w-10 h-10 flex items-center justify-center rounded-xl border border-line bg-surface-2 text-ink-2 hover:text-ink hover:border-line-3 transition">
+                        <x-icon name="github" :size="18" />
+                    </a>
+                </div>
+            </div>
 
-    <div class="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-8">
-
-        <!-- Brand -->
-        <div class="sm:col-span-2 lg:col-span-2">
-            <img src="{{ asset('assets/images/logo.png') }}" alt="logo" class="w-44 mb-4">
-
-            <p class="text-sm leading-relaxed text-gray-400">
-                Fast, secure, and low-fee crypto swaps. Built for simplicity and real usage.
-            </p>
-
-            <div class="flex gap-3 mt-5">
-                <a href="https://x.com/ZihuBridge" target="_blank" rel="noopener noreferrer"
-                    class="w-9 h-9 flex items-center justify-center rounded-full bg-[#1A1F2E] hover:bg-blue-500 hover:text-white transition">
-                    <ion-icon name="logo-twitter"></ion-icon>
-                </a>
-                <a href="https://github.com/zihubridge" target="_blank" rel="noopener noreferrer"
-                    class="w-9 h-9 flex items-center justify-center rounded-full bg-[#1A1F2E] hover:bg-blue-500 hover:text-white transition">
-                    <ion-icon name="logo-github"></ion-icon>
-                </a>
+            <div class="md:col-span-2 md:col-start-7">
+                <h3 class="text-sm font-semibold text-ink mb-4">Exchange</h3>
+                <ul class="space-y-3 text-sm">
+                    <li><a href="{{ route('home') }}" class="hover:text-ink transition-colors">Swap crypto</a></li>
+                    <li><a href="{{ route('swap.history') }}" class="hover:text-ink transition-colors">Track an exchange</a></li>
+                    <li><a href="{{ route('home') }}#networks" class="hover:text-ink transition-colors">Supported networks</a></li>
+                    <li><a href="{{ route('swap.pairs') }}" class="hover:text-ink transition-colors">All swap pairs</a></li>
+                </ul>
+            </div>
+            <div class="md:col-span-2">
+                <h3 class="text-sm font-semibold text-ink mb-4">Company</h3>
+                <ul class="space-y-3 text-sm">
+                    <li><a href="{{ route('about') }}" class="hover:text-ink transition-colors">About</a></li>
+                    <li><a href="{{ route('whitepaper') }}" class="hover:text-ink transition-colors">Whitepaper</a></li>
+                    <li><a href="{{ route('contact') }}" class="hover:text-ink transition-colors">Support &amp; listing</a></li>
+                </ul>
+            </div>
+            <div class="md:col-span-2">
+                <h3 class="text-sm font-semibold text-ink mb-4">Legal</h3>
+                <ul class="space-y-3 text-sm">
+                    <li><a href="{{ route('terms') }}" class="hover:text-ink transition-colors">Terms of Service</a></li>
+                    <li><a href="{{ route('privacy') }}" class="hover:text-ink transition-colors">Privacy Policy</a></li>
+                </ul>
             </div>
         </div>
 
-        <!-- Company -->
-        <div>
-            <h3 class="text-white font-semibold mb-4">Company</h3>
-            <ul class="space-y-2 text-sm">
-                <li><a href="{{ route('about') }}" class="hover:text-white">About Us</a></li>
-                <li><a href="{{ route('contact') }}" class="hover:text-white">Contact</a></li>
-                <li><a href="{{ route('whitepaper') }}" class="hover:text-white">Whitepaper</a></li>
-            </ul>
+        <div class="border-t border-line mt-12 pt-6 flex flex-col sm:flex-row justify-between gap-2 text-xs text-ink-4">
+            <div class="space-y-1">
+                <p>ZihuBridge is a product by <a href="https://corehives.com" target="_blank" rel="noopener" class="text-ink-3 hover:text-ink underline-offset-2 hover:underline transition-colors">CoreHives</a>.</p>
+                <p>&copy; {{ date('Y') }} <a href="https://corehives.com" target="_blank" rel="noopener" class="text-ink-3 hover:text-ink underline-offset-2 hover:underline transition-colors">CoreHives</a>. All rights reserved.</p>
+            </div>
+            <p class="sm:text-right sm:self-end">Liquidity from NEAR Intents, Relay and more</p>
         </div>
-
-        <!-- Legal -->
-        <div>
-            <h3 class="text-white font-semibold mb-4">Legal</h3>
-            <ul class="space-y-2 text-sm">
-                <li><a href="{{ route('privacy') }}" class="hover:text-white">Privacy Policy</a></li>
-                <li><a href="{{ route('terms') }}" class="hover:text-white">Terms & Conditions</a></li>
-            </ul>
-        </div>
-
     </div>
-
-    <!-- Divider -->
-    <div
-        class="border-t border-gray-800 mt-12 pt-6 flex flex-col md:flex-row justify-between items-center text-sm text-gray-500">
-        <p>© 2026 ZihuBridge. All rights reserved. A product by
-            <a href="https://corehives.com" target="_blank" class="text-white font-semibold hover:text-purple-400">
-                CoreHives
-            </a>
-        </p>
-        <p class="mt-2 md:mt-0">Built for the decentralized future</p>
-    </div>
-
 </footer>

@@ -1,75 +1,67 @@
 @extends('layout.master')
 
-@section('content')
-<section class="bg-[#0B0F1A] text-gray-300">
-    <div class="max-w-6xl mx-auto px-5 py-30 px-10 lg:px-0 xl:px-0">
+@section('title', 'Privacy Policy')
+@section('description', 'ZihuBridge privacy policy: no accounts, no KYC on our side, and the minimal data we keep to process and support your cross-chain crypto swaps.')
 
-        <!-- Header -->
-        <div class="mb-10">
-            <h1 class="text-4xl font-bold text-white mb-3">Privacy Policy</h1>
-            <p class="text-gray-400">Last updated: {{ date('F d, Y') }}</p>
+@section('hero')
+    <section class="pt-6 pb-14 sm:pt-10 sm:pb-20">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            <div class="eyebrow mb-3">Legal & Privacy</div>
+            <h1 class="text-[36px] sm:text-5xl lg:text-[56px] leading-[1.05] text-white">
+                Privacy Policy
+            </h1>
+            <p class="mt-4 text-sm tabular-nums text-band-ink-2">
+                Last updated: {{ date('F Y') }}
+            </p>
         </div>
+    </section>
+@endsection
 
-        <!-- Content  -->
-        <div class="space-y-12">
+@section('content')
+<main class="min-h-screen text-ink antialiased py-12 md:py-16 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-4xl mx-auto">
 
-            <div>
-                <h2 class="text-xl font-semibold text-white mb-3">1. Introduction</h2>
-                <p class="text-gray-400 leading-relaxed">
-                    ZihuBridge ("we", "our", "us") values your privacy...
+        <div class="space-y-10 text-[15px] md:text-base text-ink-2 leading-relaxed">
+            <section>
+                <h2 class="text-lg md:text-xl font-heading font-semibold text-ink mb-2">1. Overview</h2>
+                <p>
+                    ZihuBridge operates as a non-custodial cross-chain swap interface. We do not require user account registration, password creation, or personal identification documentation. We never request, collect, or store private keys, seed phrases, or custodial access credentials.
                 </p>
-            </div>
+            </section>
 
-            <div>
-                <h2 class="text-xl font-semibold text-white mb-3">2. Information We Collect</h2>
-                <ul class="space-y-2 text-gray-400">
-                    <li>• Wallet addresses and transaction details</li>
-                    <li>• Usage data (pages visited, actions taken)</li>
-                    <li>• Technical data (IP address, browser, device)</li>
+            <section class="pt-8 border-t border-line">
+                <h2 class="text-lg md:text-xl font-heading font-semibold text-ink mb-2">2. Information Processed</h2>
+                <ul class="list-disc list-inside space-y-2 text-ink-2">
+                    <li>Public blockchain wallet addresses (origin refund address, destination recipient address) supplied by users to generate executable swap intent quotes.</li>
+                    <li>Public on-chain transaction hashes, block numbers, and execution status receipts.</li>
+                    <li>Ephemeral technical telemetry (IP address for rate-limiting, browser agent headers) strictly to prevent denial-of-service abuse and maintain infrastructure availability.</li>
                 </ul>
-            </div>
+            </section>
 
-            <div>
-                <h2 class="text-xl font-semibold text-white mb-3">3. How We Use Your Information</h2>
-                <ul class="space-y-2 text-gray-400">
-                    <li>• To process swaps and transactions</li>
-                    <li>• To improve platform performance</li>
-                    <li>• To detect fraud</li>
+            <section class="pt-8 border-t border-line">
+                <h2 class="text-lg md:text-xl font-heading font-semibold text-ink mb-2">3. Utilization of Data</h2>
+                <ul class="list-disc list-inside space-y-2 text-ink-2">
+                    <li>To lock and fulfill cross-chain swap intents through integrated cross-chain protocols (such as NEAR Intents and Relay).</li>
+                    <li>To provide real-time transaction tracking, status monitoring, and automated refund routing.</li>
+                    <li>To enforce strict rate limits and assist with user support inquiries.</li>
                 </ul>
-            </div>
+            </section>
 
-            <!-- Important Notice -->
-            <div class="bg-[#111827] border border-gray-800 rounded-2xl p-6">
-                <h2 class="text-lg font-semibold text-white mb-2">⚠️ Important Notice</h2>
-                <p class="text-gray-400 text-sm leading-relaxed">
-                    ZihuBridge is a non-custodial platform. We do not store or control your funds.
-                    All blockchain transactions are irreversible and publicly visible.
-                    Users are fully responsible for verifying transaction details before execution.
+            <section class="pt-8 border-t border-line">
+                <h2 class="text-lg md:text-xl font-heading font-semibold text-ink mb-2">4. Third-Party Routing & Settlement</h2>
+                <p>
+                    We do not monetize or sell user data. Relevant public blockchain addresses and swap parameters are broadcast strictly to the cross-chain protocols that execute the swap and public RPC providers required to validate deposits and finalize delivery on destination chains.
                 </p>
-            </div>
+            </section>
 
-            <div>
-                <h2 class="text-xl font-semibold text-white mb-3">4. Data Sharing</h2>
-                <p class="text-gray-400 leading-relaxed">
-                    We do not sell your data...
+            <section class="pt-8 border-t border-line">
+                <h2 class="text-lg md:text-xl font-heading font-semibold text-ink mb-2">5. Cryptographic Self-Custody</h2>
+                <p>
+                    All swaps occur on a sovereign, non-custodial basis. You retain full control over your cryptographic keys at all times. Deposits are directed to single-purpose intent deposit addresses that automatically refund to your designated origin address if swap conditions cannot be executed within the quoted threshold.
                 </p>
-            </div>
-
-            <div>
-                <h2 class="text-xl font-semibold text-white mb-3">5. Security</h2>
-                <p class="text-gray-400 leading-relaxed">
-                    We implement industry-standard protections...
-                </p>
-            </div>
-
-            <div>
-                <h2 class="text-xl font-semibold text-white mb-3">6. Contact</h2>
-                <p class="text-gray-400">
-                    support@zihubridge.com
-                </p>
-            </div>
-
+            </section>
         </div>
     </div>
-</section>
+</main>
 @endsection
