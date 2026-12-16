@@ -23,7 +23,7 @@ ZihuBridge is a product by [CoreHives](https://corehives.com).
 
 ## Architecture
 
-ZihuBridge is a Laravel application that sits in front of two cross-chain execution protocols. It does not run its own bridge contracts or liquidity on mainnet.
+ZihuBridge is a Laravel application that sits in front of two cross-chain execution protocols. It does not run its own bridge contracts or liquidity.
 
 ```
 User ──> ZihuBridge (quote, address checks, order tracking)
@@ -77,38 +77,6 @@ Main coins include BTC, ETH, SOL, USDT, USDC, BNB, XRP, XLM, NEAR, DOGE, TRX, LT
 
 ---
 
-## Soroban HTLC contract (Stellar)
-
-Alongside the provider-based flow, ZihuBridge has a Soroban hash time-locked contract (HTLC) for trustless swaps on the Stellar leg.
-
-- **Source**: [`contracts/htlc`](contracts/htlc) (Rust, `soroban-sdk` 23.0.0), with its own [README](contracts/htlc/README.md).
-- **Functions**: `initialize`, `deposit`, `execute_swap`, `reveal_secret`, `claim_refund`, `set_bridge`, plus read-only `get_swap`, `get_config`, `swap_count`.
-- **Security model**: only the bridge key can call `execute_swap` and `reveal_secret`; after a 2-hour timeout anyone can call `claim_refund` for the user; status is set to a final state before any transfer, which blocks double claims and double refunds; `execute_swap` enforces a minimum output.
-- **Tests**: 36 unit tests (`cargo test` in `contracts/htlc`).
-
-### Current status: Stellar testnet
-
-| | |
-| :--- | :--- |
-| Contract ID | `CCDPW5KIRBXYLM5WKND5M6FCEN3LARRQOH3YVK45DVVCLBA4BBK2ZHLI` |
-| WASM hash | `223df36408d1754e436cd96fd310ab0b674bff194352df8c39791495934eb191` |
-| Explorer | https://stellar.expert/explorer/testnet/contract/CCDPW5KIRBXYLM5WKND5M6FCEN3LARRQOH3YVK45DVVCLBA4BBK2ZHLI |
-| Source | [`contracts/htlc`](https://github.com/zihubridge/Project/tree/revamp/contracts/htlc) on the `revamp` branch |
-
-What is not done yet, stated plainly:
-
-- The contract's `router` is set to a placeholder, so `execute_swap` has not been run on-chain. Deposit, reveal and refund paths are live on testnet.
-- The contract is not yet wired into the current Laravel swap flow, and it is not on mainnet.
-
-### Path to mainnet
-
-1. Point `router` at a real Soroswap-style AMM router on testnet and run the full deposit → swap → reveal / refund cycle on-chain.
-2. Connect the contract to the Laravel backend as an execution path for Stellar swaps, next to NEAR Intents and Relay.
-3. External security review of the contract.
-4. Deploy and initialize on Stellar mainnet, then enable it for Stellar routes in the app.
-
----
-
 ## Roadmap
 
 **Done**
@@ -120,10 +88,8 @@ What is not done yet, stated plainly:
 - SEO pair pages (`/swap/{from}-to-{to}`) and sitemap.
 - Admin console: email OTP login, fee schedule with audit log, chain and token registry, fallback routing, swap ledger, revenue export, token listing requests.
 - ChangeNOW removed from the codebase.
-- Soroban HTLC contract written, tested (36 tests) and deployed to Stellar testnet.
 
 **Next**
-- Finish the Soroban HTLC path to mainnet (see above).
 - Replace the price-based estimates in the XRPL, EVM, Solana and NEAR second-leg adapters with live DEX quotes and execution.
 - Public ZihuBridge API for partners.
 
@@ -135,8 +101,7 @@ What is not done yet, stated plainly:
 - **Frontend**: Blade, Vite 7, Tailwind CSS 4, vanilla JavaScript (`resources/js/app.js`)
 - **Cross-chain execution**: NEAR Intents 1Click API, Relay API
 - **Stellar / XRPL**: `soneso/stellar-php-sdk`, Stellar Horizon API, `hardcastle/xrpl_php`
-- **Smart contract**: Rust, Soroban (`soroban-sdk` 23.0.0)
-- **Tests**: PHPUnit (`php artisan test`), Rust unit tests (`cargo test`)
+- **Tests**: PHPUnit (`php artisan test`)
 
 ---
 
