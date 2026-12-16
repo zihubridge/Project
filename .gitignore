@@ -29,3 +29,5 @@ temp_interactive_push.bat
 *.git-credentials*
 .git-credentials
 /.tmp
+contracts/htlc/target/
+contracts/htlc/test_snapshots/
